@@ -21,6 +21,7 @@
 
 ## 3. Nghiên cứu liên quan & phương pháp đánh giá (Mục 2, 4.4, 5.1–5.3) — *chờ các thành viên bổ sung*
 
-- *(Quỳnh Anh bổ sung các bài tổng quan tài liệu cho Chương 2; kiểm tra xác minh nguồn gốc bài báo Chen et al., 2025 trước khi đưa vào danh mục chính thức.)*
+- **[9]** X. Chen, B. Lv, M. Wang, X. Xiang, S. Wu, S. Luo, and W. Zhang, "A Comprehensive Analysis of Churn Prediction in Telecommunications Using Machine Learning," in *Proc. 6th Int. Conf. on Computers and Artificial Intelligence Technology (CAIT)*, 2025, arXiv:2509.22654 [stat.AP].
+- *(Quỳnh Anh bổ sung thêm các bài tổng quan tài liệu cho Chương 2.)*
 - *(Nam Khánh bổ sung tài liệu SHAP / Lundberg & Lee 2017, Nadeau & Bengio 2003, SMOTE / Chawla et al. 2002.)*
 - *(Nhật Linh bổ sung tài liệu về Cost-sensitive learning / Expected Calibration Error / Top-k lift nếu trích dẫn.)*
