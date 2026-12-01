@@ -55,8 +55,10 @@ Nhóm đề xuất **chính sách top-k** theo **ngân sách liên hệ** `k`:
 
 - Hai mốc cắt là quantile của xác suất trên tập validation, nên API chỉ cần so xác suất của một khách với
   hai số.
-- `k` chọn trong {5, 10, 20, 30}% sao cho chi phí chính sách thấp nhất ở kịch bản D3 đã chốt. Trước khi D3
-  chốt, demo tạm dùng `k` = 20%.
+- `k` = 20% là ngân sách nhà mạng đặt, không chọn theo chi phí. Ở cả ba kịch bản, ngưỡng tối ưu chi phí
+  liên hệ nhiều hơn 30% khách (ở ngưỡng 0.054 hiện tại là khoảng 74%), nên chọn `k` trong
+  {5, 10, 20, 30}% theo chi phí thấp nhất luôn ra 30%. Ngân sách mới là giới hạn thực tế. Mục 5.3 vẫn báo
+  chi phí chính sách của từng `k` và tỉ lệ liên hệ tối ưu theo chi phí để thấy khoảng cách này.
 - Nhãn và mức rủi ro dùng chung một quy tắc. Demo không còn trường hợp khách "rủi ro Thấp" mà vẫn bị gắn
   "Churn", như cách hiện tại dùng ngưỡng 0.7 cho mức rủi ro và ngưỡng chi phí cho nhãn.
 - Ngưỡng tối ưu chi phí vẫn được báo cáo trong mục 5.3 để so sánh, nhưng không dùng cho demo. Lý do là nó
