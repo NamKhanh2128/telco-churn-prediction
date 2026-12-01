@@ -31,22 +31,31 @@ main ─┬─ PR-0 (độc lập)
 PR-0, PR-C1 và PR-A độc lập về file, làm song song được. PR-B xếp chồng lên PR-A. Không PR nào sửa
 file của người khác ngoài `GLOSSARY.md`/`docs/adr/` (gốc repo, báo Hải Anh).
 
+## Trạng thái (01/12)
+
+- Đã merge vào `nhatlinh/evaluation-business` (local, chưa push): PR-0 (`nhatlinh/d3-d4`), PR-A + PR-B
+  (`nhatlinh/policy-seeds`), PR-C1 (`nhatlinh/docs-draft`). Pytest: 55 pass, 7 fail đều do thiếu CSV.
+- Đổi so với plan: `k` = 20% là ngân sách cố định, không chọn theo chi phí; không có tham số `--dataset`
+  (chỉ IBM); `api_policy.json` ghi commit kèm `-dirty` nếu còn thay đổi chưa commit.
+- Còn chặn: S0 (IBM CSV) cho live/perf check của PR-A/B; D3 (PR-D); tag `v1.0-results` (PR-C2);
+  Quỳnh Anh (7.2.1); Hải Anh review PR-C1; gửi đề xuất D3/D4 và định dạng `api_policy.json`.
+
 ## Việc chặn ngoài PR
 
 - [ ] **S0 — Lấy dữ liệu IBM** (người dùng làm, tôi không làm thay được): Kaggle yêu cầu đăng nhập →
   xin `WA_Fn-UseC_-Telco-Customer-Churn.csv` qua Drive nhóm, đặt ở `data/raw/`, kiểm tra SHA-256
   `16320c9c…5e91`. Iranian/Orange tải được bằng `src/download_data.py` (nhánh Quỳnh Anh, chạy tạm,
   không commit). Chưa có S0 thì PR-A/B chỉ kiểm chứng được bằng test dữ liệu giả.
-- [ ] **S1 — Merge `origin/namkhanh/rf-main-model` vào `nhatlinh/evaluation-business`** để có
+- [x] **S1 — Merge `origin/namkhanh/rf-main-model` vào `nhatlinh/evaluation-business`** để có
   `fit_deployed_rf`, `OPTIONAL_STEPS`. Kiểm chứng: `python -m pytest -q` pass trên nhánh sau merge.
 
 ---
 
 ## PR-0 — Đề xuất D3/D4 (gửi ngay, D3 đã quá hạn)
 
-- [ ] Phụ thuộc: không.
-- [ ] File: `docs/de-xuat-d3-d4.md` (mới); kèm `GLOSSARY.md`, ADR 0001 đã viết.
-- [ ] Thay đổi: một trang gồm
+- [x] Phụ thuộc: không.
+- [x] File: `docs/de-xuat-d3-d4.md` (mới); kèm `GLOSSARY.md`, ADR 0001 đã viết.
+- [x] Thay đổi: một trang gồm
   - Cách tính chi phí `action`, thiệt hại bỏ sót = `r × CLV` (tóm tắt ADR 0001, có phép tương đương).
   - Bảng 3 kịch bản (mặc định: Trung bình). CLV = cước tháng TB của khách rời × số tháng còn lại;
     $74 là số công khai của bộ IBM, ghi "chờ đối chiếu trên tập train khi có dữ liệu".
@@ -57,20 +66,20 @@ file của người khác ngoài `GLOSSARY.md`/`docs/adr/` (gốc repo, báo H�
     | Trung bình | $30 | 0.3 | 12 | ≈ $266 | ≈ 8.9 |
     | Lạc quan | $20 | 0.5 | 24 | ≈ $888 | ≈ 44 |
 
-  - D4: chính sách top-k, 3 mức rủi ro gắn theo k, k chọn trong {5, 10, 20, 30}% theo chi phí chính
-    sách thấp nhất ở kịch bản đã chốt; tạm k = 20%. Giải thích vì sao bỏ ngưỡng 0.054 (liên hệ 74% khách,
+  - D4: chính sách top-k, 3 mức rủi ro gắn theo k, k = 20% là ngân sách nhà mạng đặt (đổi 01/12: chọn
+    theo chi phí luôn ra 30% vì tối ưu chi phí liên hệ > 30% khách). Giải thích vì sao bỏ ngưỡng 0.054 (liên hệ 74% khách,
     khách "rủi ro Thấp" vẫn bị gắn "Churn").
   - Savings tính so với "không liên hệ ai".
-- [ ] Kết quả thấy được: Thùy Linh có trang mang đi gặp giảng viên; Hải Anh điền được mục 4 của
+- [x] Kết quả thấy được: Thùy Linh có trang mang đi gặp giảng viên; Hải Anh điền được mục 4 của
   `docs/brief_giang_vien.md`.
 - [ ] Kiểm chứng: tự tính lại 3 dòng bảng (ví dụ 0.3 × 74 × 12 = 266.4); nhắn Thùy Linh + Hải Anh link
   PR; báo Hải Anh về `GLOSSARY.md` ở gốc repo.
 
 ## PR-A — Lõi `src/policy_analysis.py` (phần 1 + 2)
 
-- [ ] Phụ thuộc: S1. Kiểm chứng trên dữ liệu thật cần S0.
-- [ ] File: `src/policy_analysis.py`, `tests/test_policy.py`.
-- [ ] Dạng dữ liệu (chốt trước khi code):
+- [x] Phụ thuộc: S1. Kiểm chứng trên dữ liệu thật cần S0.
+- [x] File: `src/policy_analysis.py`, `tests/test_policy.py`.
+- [x] Dạng dữ liệu (chốt trước khi code):
   - Kịch bản: `{'name', 'offer_cost', 'retention_rate', 'months'}` (3 kịch bản ở PR-0) +
     độ nhạy tỉ lệ FN/FP ∈ {2, 3, 5, 10, 20}.
   - Hàm thuần (test được, không đọc file):
@@ -87,8 +96,8 @@ file của người khác ngoài `GLOSSARY.md`/`docs/adr/` (gốc repo, báo H�
     `find_cost_optimal_threshold(..., cost_mode='action', verbose=False)` trên validation.
   - CLI: `python -m src.policy_analysis [--dataset ibm] [--quick]`.
     `shortcut: CLV trung bình chung, chỉ cho IBM (Iranian không có cước bằng tiền); nâng cấp khi cần CLV từng khách.`
-- [ ] Kết quả thấy được: 3 file CSV + `snapshot.md` + hình chi phí theo ngưỡng.
-- [ ] Unit (dữ liệu giả, không CSV): (1) top-k liên hệ đúng k% khách xác suất cao nhất; (2) savings =
+- [x] Kết quả thấy được: 3 file CSV + `snapshot.md` + hình chi phí theo ngưỡng.
+- [x] Unit (dữ liệu giả, không CSV): (1) top-k liên hệ đúng k% khách xác suất cao nhất; (2) savings =
   `P × thiệt hại bỏ sót − chi phí chính sách`; (3) đổi tập test, mốc cắt không đổi (chỉ lấy từ val);
   (4) `policy_cost` khớp tính tay trên 6 khách.
 - [ ] Live (cần S0): `python -m src.policy_analysis --quick`; đạt khi dòng A4 @0.5 seed 42 khớp snapshot
@@ -99,16 +108,16 @@ file của người khác ngoài `GLOSSARY.md`/`docs/adr/` (gốc repo, báo H�
 
 ## PR-B — Seed, công bằng, bàn giao D4 (phần 3; hạn 05/12)
 
-- [ ] Phụ thuộc: PR-A.
-- [ ] File: `src/policy_analysis.py`, `tests/test_policy.py`, `figures/policy/`.
-- [ ] Thay đổi:
+- [x] Phụ thuộc: PR-A.
+- [x] File: `src/policy_analysis.py`, `tests/test_policy.py`, `figures/policy/`.
+- [x] Thay đổi:
   - Lặp `SEEDS` (import từ `src.model_stability`; `--quick` dùng `QUICK_SEEDS`): `seed_sensitivity.csv`
-    = mean ± std của ngưỡng, k tốt nhất, savings theo kịch bản.
+    = mean ± std của ngưỡng, tỉ lệ liên hệ tối ưu theo chi phí, savings (ngưỡng và top-k 20%) theo kịch bản.
   - `fairness.csv` tại chính sách đã chọn, tập test seed 42, theo `SeniorCitizen`, `gender`: số khách,
     tỉ lệ rời, tỉ lệ được liên hệ, precision, recall, cờ "ít mẫu" khi < 50 khách rời. Chỉ báo cáo.
   - `api_policy.json`: `{k, high_cutoff, medium_cutoff, scenario, offer_cost, miss_cost, commit}`.
 - [ ] Kết quả thấy được: Hải Anh chép số từ `api_policy.json` vào API; snapshot §10 có bảng seed và công bằng.
-- [ ] Unit: (5) bảng công bằng có một dòng mỗi nhóm, tổng số khách = n; (6) `api_policy.json` có
+- [x] Unit: (5) bảng công bằng có một dòng mỗi nhóm, tổng số khách = n; (6) `api_policy.json` có
   `high_cutoff ≥ medium_cutoff` và `k` ∈ {5, 10, 20, 30}.
 - [ ] Live (cần S0): `python -m src.reproduce --quick` báo `completed` và snapshot quick có mục §10 của
   policy; gửi PR trước 05/12, nhắn Khánh nối vào bản chạy final.
@@ -118,14 +127,14 @@ file của người khác ngoài `GLOSSARY.md`/`docs/adr/` (gốc repo, báo H�
 
 ## PR-C1 — Bài viết không cần số cuối (làm song song)
 
-- [ ] Phụ thuộc: không (số tạm lấy từ snapshot hiện tại, đánh dấu "cập nhật theo tag").
-- [ ] Mục 4.4 (~2 trang): công thức Accuracy, Precision, Recall, F1, ROC-AUC, PR-AUC, Brier, ECE, lift@k;
+- [x] Phụ thuộc: không (số tạm lấy từ snapshot hiện tại, đánh dấu "cập nhật theo tag").
+- [x] Mục 4.4 (~2 trang): công thức Accuracy, Precision, Recall, F1, ROC-AUC, PR-AUC, Brier, ECE, lift@k;
   vì sao PR-AUC hợp hơn khi lệch lớp; chi phí `classification` vs `action` và lý do chọn `action` (ADR 0001).
-- [ ] Mục 7.2 phần không về dữ liệu: không có dữ liệu can thiệp; tương quan ≠ nhân quả (kể cả SHAP);
+- [x] Mục 7.2 phần không về dữ liệu: không có dữ liệu can thiệp; tương quan ≠ nhân quả (kể cả SHAP);
   concept drift; thiên lệch nhóm; chi phí là giả định. Chừa chỗ phần dữ liệu của Quỳnh Anh.
-- [ ] `docs/slides/nhatlinh-danh-gia.md`: slide 8 (đánh giá khi dữ liệu lệch), 12 (calibration, ECE
+- [x] `docs/slides/nhatlinh-danh-gia.md`: slide 8 (đánh giá khi dữ liệu lệch), 12 (calibration, ECE
   0.121 → 0.029, `figures/rf/reliability_ibm.png`), khung slide 13 và 16.
-- [ ] `docs/defense_qa/nhatlinh.md`: 7 câu trong plan, mỗi câu 2–4 câu trả lời.
+- [x] `docs/defense_qa/nhatlinh.md`: 7 câu trong plan, mỗi câu 2–4 câu trả lời.
 - [ ] Kiểm chứng: mọi con số có nguồn là một dòng trong `reports/results_snapshot.md`; dùng đúng từ trong
   `GLOSSARY.md`; Hải Anh review.
 
