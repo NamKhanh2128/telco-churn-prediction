@@ -2,8 +2,12 @@ import numpy as np
 import pytest
 
 from src.policy_analysis import (
+    BUDGETS,
+    api_policy,
+    choose_k,
     cost_table,
     evaluate_policy,
+    fairness_table,
     miss_cost,
     policy_cost,
     topk_cutoffs,
@@ -59,3 +63,35 @@ def test_miss_cost_uses_churners_only():
     charges = [100, 50, 20, 80]
     y = [1, 1, 0, 0]
     assert miss_cost(charges, y, retention_rate=0.3, months=12) == pytest.approx(0.3 * 75 * 12)
+
+
+def test_fairness_table_has_one_row_per_group():
+    y, p = _scores(n=400)
+    rng = np.random.default_rng(4)
+    groups = {
+        'SeniorCitizen': rng.integers(0, 2, len(y)),
+        'gender': rng.choice(['Female', 'Male'], len(y)),
+    }
+    table = fairness_table(groups, y, p >= 0.7)
+    assert len(table) == 4
+    assert (table.groupby('attribute')['n'].sum() == len(y)).all()
+    assert table['few_churners'].dtype == bool
+
+
+def test_api_policy_cutoffs_are_ordered_and_k_is_a_budget():
+    y_val, p_val = _scores()
+    scenario = {'scenario': 'moderate', 'offer_cost': 30, 'miss_cost': 266.4}
+    topk = topk_table(y_val, p_val, y_val, p_val, [scenario])
+    policy = api_policy(p_val, choose_k(topk, 'moderate'), scenario)
+    assert policy['k'] in BUDGETS
+    assert policy['high_cutoff'] >= policy['medium_cutoff']
+
+
+def test_chosen_k_ignores_test_data():
+    y_val, p_val = _scores(seed=1)
+    scenario = {'scenario': 's', 'offer_cost': 30, 'miss_cost': 266}
+    chosen = {
+        choose_k(topk_table(y_val, p_val, *_scores(seed=seed), [scenario]), 's')
+        for seed in (2, 3, 4)
+    }
+    assert len(chosen) == 1
