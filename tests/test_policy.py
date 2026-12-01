@@ -1,11 +1,9 @@
 import numpy as np
-import pandas as pd
 import pytest
 
 from src.policy_analysis import (
-    BUDGETS,
+    DEFAULT_BUDGET,
     api_policy,
-    choose_k,
     cost_table,
     evaluate_policy,
     fairness_table,
@@ -47,10 +45,9 @@ def test_cutoffs_and_thresholds_ignore_test_data():
     cost_a = cost_table(y_val, p_val, y_a, p_a, scenarios)
     cost_b = cost_table(y_val, p_val, y_b, p_b, scenarios)
     assert cost_a['threshold'].equals(cost_b['threshold'])
-    topk_a = topk_table(y_val, p_val, y_a, p_a, scenarios)
-    topk_b = topk_table(y_val, p_val, y_b, p_b, scenarios)
+    topk_a = topk_table(p_val, y_a, p_a, scenarios)
+    topk_b = topk_table(p_val, y_b, p_b, scenarios)
     assert topk_a['cutoff'].equals(topk_b['cutoff'])
-    assert topk_a['val_policy_cost'].equals(topk_b['val_policy_cost'])
 
 
 def test_policy_cost_matches_hand_calculation():
@@ -79,21 +76,14 @@ def test_fairness_table_has_one_row_per_group():
     assert table['few_churners'].dtype == bool
 
 
-def test_api_policy_cutoffs_are_ordered_and_k_is_a_budget():
-    y_val, p_val = _scores()
+def test_api_policy_marks_k_high_and_k_medium():
+    _, p_val = _scores()
     scenario = {'scenario': 'moderate', 'offer_cost': 30, 'miss_cost': 266.4}
-    topk = topk_table(y_val, p_val, y_val, p_val, [scenario])
-    policy = api_policy(p_val, choose_k(topk, 'moderate'), scenario)
-    assert policy['k'] in BUDGETS
+    policy = api_policy(p_val, DEFAULT_BUDGET, scenario)
+    assert policy['k'] == DEFAULT_BUDGET
     assert policy['high_cutoff'] >= policy['medium_cutoff']
+    high = (p_val >= policy['high_cutoff']).mean()
+    medium = ((p_val >= policy['medium_cutoff']) & (p_val < policy['high_cutoff'])).mean()
+    assert high == pytest.approx(DEFAULT_BUDGET, abs=0.002)
+    assert medium == pytest.approx(DEFAULT_BUDGET, abs=0.002)
 
-
-def test_choose_k_minimises_validation_cost_not_test_cost():
-    topk = pd.DataFrame({
-        'scenario': ['s'] * 4 + ['t'] * 4,
-        'k': BUDGETS * 2,
-        'val_policy_cost': [9, 5, 7, 8, 1, 5, 7, 8],
-        'policy_cost': [9, 8, 7, 1, 9, 8, 7, 1],
-    })
-    assert choose_k(topk, 's') == 0.10
-    assert choose_k(topk, 't') == 0.05

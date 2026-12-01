@@ -6,16 +6,16 @@ Usage:
 
 Turns the calibrated churn probabilities into contact decisions. Terms follow
 GLOSSARY.md; the cost model is docs/adr/0001-chi-phi-hanh-dong-gop-ti-le-giu-chan.md
-and the scenarios are the D3 proposal in docs/de-xuat-d3-d4.md. Thresholds,
-cutoffs and the budget k are chosen on the validation split; every reported
-number is on the test split. Savings are measured against contacting nobody.
+and the scenarios are the D3 proposal in docs/de-xuat-d3-d4.md. Thresholds and
+top-k cutoffs are chosen on the validation split; the budget k is a business
+input (D4), not fitted. Every reported number is on the test split. Savings are measured against contacting nobody.
 Tables are for seed 42 except seed_sensitivity.csv, which repeats the split.
 
 Outputs:
     results/policy/cost_sensitivity.csv   cost-optimal threshold per scenario and miss/offer ratio
     results/policy/topk.csv               top-k policy per budget k and D3 scenario
     results/policy/a4_threshold.csv       deployed RF at 0.5 vs at the cost-optimal threshold (A4)
-    results/policy/seed_sensitivity.csv   mean and std over seeds of threshold, best k and savings
+    results/policy/seed_sensitivity.csv   mean and std over seeds of threshold, contact rate and savings
     results/policy/fairness.csv           chosen top-k policy by SeniorCitizen and gender
     results/policy/api_policy.json        chosen top-k policy for the API (D4 handoff)
     results/policy/snapshot.md            section 10 of the results snapshot
@@ -55,6 +55,8 @@ D3_SCENARIOS = [
 DEFAULT_SCENARIO = 'moderate'
 COST_RATIOS = [2, 3, 5, 10, 20]
 BUDGETS = [0.05, 0.10, 0.20, 0.30]
+# D4: the cost-optimal contact share is above every budget, so the budget binds and is set, not fitted.
+DEFAULT_BUDGET = 0.20
 FAIRNESS_ATTRIBUTES = ['SeniorCitizen', 'gender']
 MIN_CHURNERS = 50  # below this a group's precision and recall are too noisy to compare
 
@@ -123,7 +125,7 @@ def cost_table(y_val, p_val, y_test, p_test, scenarios):
     return pd.DataFrame(rows)
 
 
-def topk_table(y_val, p_val, y_test, p_test, scenarios):
+def topk_table(p_val, y_test, p_test, scenarios):
     rows = []
     for s in scenarios:
         for k in BUDGETS:
@@ -132,9 +134,6 @@ def topk_table(y_val, p_val, y_test, p_test, scenarios):
                 'scenario': s['scenario'],
                 'k': k,
                 'cutoff': cutoff,
-                'val_policy_cost': policy_cost(
-                    y_val, np.asarray(p_val) >= cutoff, s['offer_cost'], s['miss_cost'],
-                ),
                 **evaluate_policy(y_test, np.asarray(p_test) >= cutoff, s['offer_cost'], s['miss_cost']),
             })
     return pd.DataFrame(rows)
@@ -150,12 +149,6 @@ def a4_table(y_test, p_test, threshold, scenario):
             **evaluate_policy(y_test, contact, scenario['offer_cost'], scenario['miss_cost']),
         })
     return pd.DataFrame(rows)
-
-
-def choose_k(topk, scenario):
-    '''Budget with the lowest validation policy cost in the scenario.'''
-    rows = topk[topk['scenario'] == scenario]
-    return float(rows.loc[rows['val_policy_cost'].idxmin(), 'k'])
 
 
 def api_policy(p_val, k, scenario):
@@ -194,18 +187,17 @@ def fairness_table(groups, y_test, contact):
 
 
 def seed_rows(seed, cost, topk):
-    '''Per D3 scenario: cost-optimal threshold, best k on validation and their test savings.'''
+    '''Per D3 scenario: cost-optimal threshold and its contact rate, and test savings of both policies.'''
     rows = []
     for scenario in [s['scenario'] for s in D3_SCENARIOS]:
         threshold_row = cost[cost['scenario'] == scenario].iloc[0]
-        k = choose_k(topk, scenario)
-        topk_row = topk[(topk['scenario'] == scenario) & (topk['k'] == k)].iloc[0]
+        topk_row = topk[(topk['scenario'] == scenario) & (topk['k'] == DEFAULT_BUDGET)].iloc[0]
         rows.append({
             'seed': seed,
             'scenario': scenario,
             'threshold': threshold_row['threshold'],
+            'threshold_contact_rate': threshold_row['contact_rate'],
             'threshold_savings': threshold_row['savings'],
-            'best_k': k,
             'topk_savings': topk_row['savings'],
         })
     return rows
@@ -276,7 +268,7 @@ def analyse_seed(seed):
         'X_test': run['X_test'], 'y_val': y_val, 'y_test': y_test, 'p_val': p_val, 'p_test': p_test,
         'd3': d3,
         'cost': cost_table(y_val, p_val, y_test, p_test, d3 + ratios),
-        'topk': topk_table(y_val, p_val, y_test, p_test, d3),
+        'topk': topk_table(p_val, y_test, p_test, d3),
     }
 
 
@@ -298,7 +290,7 @@ def main():
     default = next(s for s in d3 if s['scenario'] == DEFAULT_SCENARIO)
     threshold = cost.loc[cost['scenario'] == DEFAULT_SCENARIO, 'threshold'].iloc[0]
     a4 = a4_table(y_test, p_test, threshold, default)
-    policy = {**api_policy(p_val, choose_k(topk, DEFAULT_SCENARIO), default), 'commit': git_commit()}
+    policy = {**api_policy(p_val, DEFAULT_BUDGET, default), 'commit': git_commit()}
     fairness = fairness_table(main_run['X_test'], y_test, p_test >= policy['high_cutoff'])
 
     POLICY_DIR.mkdir(parents=True, exist_ok=True)
