@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 import pytest
 
 from src.policy_analysis import (
@@ -87,11 +88,12 @@ def test_api_policy_cutoffs_are_ordered_and_k_is_a_budget():
     assert policy['high_cutoff'] >= policy['medium_cutoff']
 
 
-def test_chosen_k_ignores_test_data():
-    y_val, p_val = _scores(seed=1)
-    scenario = {'scenario': 's', 'offer_cost': 30, 'miss_cost': 266}
-    chosen = {
-        choose_k(topk_table(y_val, p_val, *_scores(seed=seed), [scenario]), 's')
-        for seed in (2, 3, 4)
-    }
-    assert len(chosen) == 1
+def test_choose_k_minimises_validation_cost_not_test_cost():
+    topk = pd.DataFrame({
+        'scenario': ['s'] * 4 + ['t'] * 4,
+        'k': BUDGETS * 2,
+        'val_policy_cost': [9, 5, 7, 8, 1, 5, 7, 8],
+        'policy_cost': [9, 8, 7, 1, 9, 8, 7, 1],
+    })
+    assert choose_k(topk, 's') == 0.10
+    assert choose_k(topk, 't') == 0.05

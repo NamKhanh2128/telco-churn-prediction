@@ -253,12 +253,16 @@ def snapshot_fragment(cost, topk, a4, seeds, fairness, policy, n_seeds):
         _md_table(seeds),
         f'#### Fairness of the chosen policy (top {policy["k"]:.0%}, {policy["scenario"]} scenario)',
         f'Report only. `few_churners` marks groups with fewer than {MIN_CHURNERS} churners.',
-        _md_table(fairness),
+        _md_table(fairness.assign(few_churners=fairness['few_churners'].map({True: 'yes', False: 'no'}))),
     ]) + '\n'
 
 
 def git_commit():
-    result = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True)
+    '''Commit of the code that wrote the policy; a "-dirty" suffix marks uncommitted changes.'''
+    try:
+        result = subprocess.run(['git', 'describe', '--always', '--dirty'], capture_output=True, text=True)
+    except OSError:
+        return 'unknown'
     return result.stdout.strip() or 'unknown'
 
 
