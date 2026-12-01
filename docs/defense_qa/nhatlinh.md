@@ -27,7 +27,7 @@ Ngưỡng 0.054 trong snapshot hiện tại (§2) đến từ chi phí giữ ch�
 chưa được kiểm chứng với kinh doanh. Ở ngưỡng đó mô hình liên hệ khoảng 74% khách (recall 0.986, precision 0.352), gần
 như liên hệ tất cả, nên không thực tế. Với xác suất đã calibrate, liên hệ có lợi khi xác suất × thiệt hại
 bỏ sót > chi phí ưu đãi, nên ngưỡng chỉ phụ thuộc tỉ lệ giữa hai chi phí này. Vì vậy nhóm thay chi phí giữ
-chỗ bằng ba kịch bản có căn cứ (tỉ lệ ≈ 3.6, 8.9, 44) và chính sách top-k theo ngân sách.
+chỗ bằng ba kịch bản giả định, ghi rõ từng giả định (tỉ lệ ≈ 3.6, 8.9, 44), và chính sách top-k theo ngân sách.
 
 **5. Calibration là gì? ECE đo cái gì? Vì sao phải calibrate trước khi tối ưu ngưỡng?**
 Mô hình được calibrate khi trong nhóm khách nó dự đoán 30%, đúng khoảng 30% rời mạng. ECE chia xác suất

@@ -35,7 +35,7 @@ khai thật cần theo dõi AP và ECE theo từng tháng và huấn luyện l�
 
 Một ngưỡng chung có thể cho precision và recall khác nhau giữa các nhóm như người cao tuổi hay giới tính.
 Nhóm chỉ đo và báo cáo chênh lệch này trên IBM (theo `SeniorCitizen`, `gender`; mục 5.3), không điều
-chỉnh mô hình. Một số nhóm có ít khách rời trong tập test, nên chênh lệch đo được có thể chỉ là nhiễu;
+chỉnh mô hình. Nhóm nào có ít khách rời trong tập test thì chênh lệch đo được có thể chỉ là nhiễu, nên
 bảng kết quả đánh dấu các nhóm có dưới 50 khách rời.
 
 ## 7.2.6. Chi phí là giả định

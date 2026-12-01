@@ -83,11 +83,11 @@ chính sách đó. Đây là con số mô phỏng theo giả định chi phí, k
 
 Nhà mạng thường có ngân sách cố định cho mỗi đợt, nên nhóm so sánh thêm **chính sách top-k**: liên hệ
 đúng k% khách có xác suất rời cao nhất, với **ngân sách liên hệ** $k \in \{5, 10, 20, 30\}\%$. Ngưỡng cắt
-là phân vị $1-k$ của xác suất trên tập validation. Chính sách này cũng sinh ra ba **mức rủi ro** cho API:
+là phân vị $1-k$ của xác suất trên tập validation, nên trên tập test tỉ lệ liên hệ chỉ xấp xỉ k%. Chính sách này cũng sinh ra ba **mức rủi ro** cho API:
 Cao là k% khách rủi ro nhất (được liên hệ), Trung bình là k% kế tiếp, Thấp là phần còn lại. Độ đo đi kèm
 là lift:
 
-$$\text{lift@}k = \frac{\text{Precision trong top } k\%}{\text{tỉ lệ khách rời}} .$$
+$$\text{lift@}k = \frac{\text{Precision trong } k\% \text{ khách rủi ro nhất}}{\text{tỉ lệ khách rời}} .$$
 
 Lift 3 nghĩa là trong nhóm được liên hệ, tỉ lệ khách sắp rời gấp 3 lần so với liên hệ ngẫu nhiên. k được
 chọn theo chi phí chính sách nhỏ nhất trên validation ở kịch bản đã chốt.

@@ -53,7 +53,7 @@ nên AP không đổi. Bước này cần thiết vì slide sau chọn ngưỡng
 **Nội dung trên slide**
 - Liên hệ khách khi xác suất × thiệt hại bỏ sót > chi phí ưu đãi
 - Ngưỡng chỉ phụ thuộc tỉ lệ thiệt hại bỏ sót / chi phí ưu đãi
-- Có ngân sách cố định: liên hệ top k% rủi ro nhất, k chọn trên validation
+- Có ngân sách cố định: liên hệ k% khách rủi ro nhất, k chọn trên validation
 - Khoản tiết kiệm là mô phỏng theo giả định, so với việc không liên hệ ai
 
 **Bảng** (từ `results/policy/cost_sensitivity.csv` và `topk.csv`, tập test, seed 42)
