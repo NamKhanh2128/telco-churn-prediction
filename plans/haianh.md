@@ -1,4 +1,6 @@
-# Plan — Lê Hải Anh · Trưởng nhóm · Hệ thống & sản phẩm cuối
+# Plan — Lê Hải Anh · Hệ thống & sản phẩm cuối
+
+> Nhóm trưởng: Nguyễn Đức Nam Khánh. Việc chốt D1–D6 với giảng viên: Mai Thùy Linh.
 
 - **Branch:** `haianh/system-deploy`
 - **Vùng file phụ trách:**
@@ -8,7 +10,7 @@
   - Báo cáo: `docs/report/00-outline.md`, `01-gioi-thieu.md`, `06-he-thong.md`, `07-1-ket-luan.md`
     và bản ráp cuối cùng
 - **Mục tiêu:**
-  1. Chốt các quyết định với giảng viên để cả nhóm không bị chặn.
+  1. Hỗ trợ Thùy Linh chuẩn bị tài liệu chốt D1–D6 với giảng viên.
   2. Môi trường chạy giống nhau cho mọi người (phiên bản thư viện, CI) và demo công khai chạy đúng
      model của tag `v1.0-results`.
   3. Ráp các sản phẩm cuối: báo cáo, slide, bộ câu hỏi bảo vệ.
@@ -24,7 +26,7 @@
 
 ### Tuần 1 (24–29/11) — chốt giao thức, môi trường chung
 
-- [ ] **Chuẩn bị 1 trang tóm tắt cho giảng viên**, gồm:
+- [ ] **Chuẩn bị 1 trang tóm tắt cho giảng viên** (nháp: `docs/brief_giang_vien.md`, chuyển cho Thùy Linh), gồm:
   - 3 dataset; kết quả snapshot §1 và §3.
   - Lý do Iranian khớp mô tả đề tài (khiếu nại, tần suất sử dụng, gói cước…).
   - Rủi ro của dữ liệu Iranian: dòng trùng lặp; `Complains`/`Status`/`Customer Value` có thể chưa
@@ -32,8 +34,7 @@
   - Đề xuất chi phí của Nhật Linh.
 
   Quỳnh Anh và Nhật Linh gửi phần của họ trước 27/11.
-- [ ] **Gặp hoặc gửi email giảng viên, chốt D1, D2, D3, D6** (bảng mục 3 trong `PLAN.md`). Điền cột
-  "Kết quả" bằng một PR nhỏ vào `main` **trước 29/11**, rồi báo cả nhóm.
+- [ ] Nhận kết quả D1, D2, D3, D6 từ Thùy Linh (người gặp giảng viên) để cập nhật schema API/giao diện.
 - [ ] Viết `docs/report/00-outline.md`: dàn ý chương/mục, số trang dự kiến, danh sách hình/bảng và
   người phụ trách, quy ước trình bày (đánh số hình, trích dẫn, thuật ngữ Việt–Anh).
 - [ ] **Ghim phiên bản:** `requirements.txt` hiện chỉ có `>=`, nhưng file model `.joblib` phụ thuộc
@@ -99,14 +100,14 @@
 ## Phụ thuộc
 
 - **Cần từ:**
+  - Thùy Linh: kết quả D1–D6 từ giảng viên (29/11).
   - Quỳnh Anh: tóm tắt dữ liệu (27/11); data dictionary (cho form nhập liệu nếu đổi sang Iranian).
   - Nhật Linh: đề xuất chi phí D3 (27/11); cấu hình chính sách D4 (04/12).
   - Nam Khánh: quyền truy cập và dữ liệu (25/11); model cuối và phương án calibration (06/12);
     danh sách chỗ lệch số liệu (18/12); (tùy chọn) hàm SHAP cho API.
   - Cả nhóm: slide phần mình, câu trả lời câu hỏi bảo vệ (17/12).
 - **Cung cấp cho:**
-  - Cả nhóm: kết quả D1–D6 (29/11), CI, khung slide (06/12), URL demo (13/12), báo cáo và slide bản cuối.
-  - Nam Khánh: D1 (dataset chính cho phân tích RF).
+  - Cả nhóm: CI, khung slide (06/12), URL demo (13/12), báo cáo và slide bản cuối.
 
 ## Câu hỏi bảo vệ cần chuẩn bị
 
