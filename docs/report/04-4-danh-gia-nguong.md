@@ -89,5 +89,9 @@ là lift:
 
 $$\text{lift@}k = \frac{\text{Precision trong } k\% \text{ khách rủi ro nhất}}{\text{tỉ lệ khách rời}} .$$
 
-Lift 3 nghĩa là trong nhóm được liên hệ, tỉ lệ khách sắp rời gấp 3 lần so với liên hệ ngẫu nhiên. k được
-chọn theo chi phí chính sách nhỏ nhất trên validation ở kịch bản đã chốt.
+Lift 3 nghĩa là trong nhóm được liên hệ, tỉ lệ khách sắp rời gấp 3 lần so với liên hệ ngẫu nhiên.
+
+Nhóm dùng k = 20% làm ngân sách mặc định cho demo, và k là số nhà mạng đặt chứ không chọn theo chi phí.
+Lý do: với các kịch bản chi phí ở trên, ngưỡng tối ưu chi phí liên hệ nhiều hơn 30% khách, nên nếu chọn k
+theo chi phí chính sách nhỏ nhất thì luôn ra mức ngân sách lớn nhất. Khi đó ngân sách mới là giới hạn thực
+tế. Mục 5.3 báo chi phí chính sách của từng k bên cạnh tỉ lệ liên hệ tối ưu theo chi phí.

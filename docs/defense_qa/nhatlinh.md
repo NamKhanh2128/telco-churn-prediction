@@ -19,7 +19,7 @@ xuống. Mốc ngẫu nhiên của ROC-AUC luôn là 0.5, còn của PR-AUC bằ
 **3. Vì sao chọn ngưỡng trên validation mà không chọn trên test?**
 Ngưỡng là một tham số được học từ dữ liệu. Chọn nó trên test là khớp tham số vào chính dữ liệu dùng để
 báo cáo, nên kết quả sẽ lạc quan hơn những gì mô hình đạt được với khách mới. Nhóm chia 70/15/15: train để
-học mô hình, validation để chọn ngưỡng, ngân sách k và biến thể calibration, test chỉ dùng một lần để báo
+học mô hình, validation để chọn ngưỡng, hai mốc cắt mức rủi ro và biến thể calibration, test chỉ dùng một lần để báo
 cáo.
 
 **4. Ngưỡng ≈ 0.05 có hợp lý không? Nó phụ thuộc vào giả định nào?**

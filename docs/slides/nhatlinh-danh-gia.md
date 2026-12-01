@@ -53,7 +53,7 @@ nên AP không đổi. Bước này cần thiết vì slide sau chọn ngưỡng
 **Nội dung trên slide**
 - Liên hệ khách khi xác suất × thiệt hại bỏ sót > chi phí ưu đãi
 - Ngưỡng chỉ phụ thuộc tỉ lệ thiệt hại bỏ sót / chi phí ưu đãi
-- Có ngân sách cố định: liên hệ k% khách rủi ro nhất, k chọn trên validation
+- Có ngân sách cố định: liên hệ k = 20% khách rủi ro nhất; theo chi phí thì nên liên hệ nhiều hơn
 - Khoản tiết kiệm là mô phỏng theo giả định, so với việc không liên hệ ai
 
 **Bảng** (từ `results/policy/cost_sensitivity.csv` và `topk.csv`, tập test, seed 42)
@@ -63,7 +63,7 @@ nên AP không đổi. Bước này cần thiết vì slide sau chọn ngưỡng
 | Thận trọng | ≈ 3.6 | … | … | … | … | … |
 | Trung bình | ≈ 8.9 | … | … | … | … | … |
 | Lạc quan | ≈ 44 | … | … | … | … | … |
-| Top-k, k = … (Trung bình) | | | k% | … | … | … |
+| Top-k, k = 20% (Trung bình) | | | … | … | … | … |
 
 **Hình:** `figures/policy/cost_by_threshold_ibm.png`
 
@@ -71,7 +71,8 @@ nên AP không đổi. Bước này cần thiết vì slide sau chọn ngưỡng
 khoảng 74% khách, recall 0.986 nhưng precision chỉ 0.352 (§1). Nhóm thay chi phí đó bằng mô hình chi phí
 gắn với kinh doanh: mỗi khách được liên hệ tốn chi phí ưu đãi, mỗi khách sắp rời bị bỏ sót tốn tỉ lệ giữ
 chân × giá trị còn lại của khách. Vì không có số liệu thật, nhóm báo cáo ba kịch bản. _(Điền: ngưỡng và
-khoản tiết kiệm từng kịch bản; k được chọn; độ lệch qua 10 seed từ `seed_sensitivity.csv`.)_
+khoản tiết kiệm từng kịch bản; tỉ lệ liên hệ tối ưu theo chi phí so với ngân sách 20%; độ lệch qua 10
+seed từ `seed_sensitivity.csv`.)_
 
 ---
 
