@@ -1,4 +1,5 @@
-FROM python:3.11-slim
+# Same Python as the training environment (models/metadata.json: python_version)
+FROM python:3.13-slim
 
 WORKDIR /app
 

@@ -1,16 +1,21 @@
+# Versions pinned to the training environment recorded in reports/results_snapshot.md.
+# models/*.joblib only loads reliably with the same scikit-learn/numpy, so change these
+# only together with retraining the model.
+
 # ─── Core ML ────────────────────────────────
-pandas>=2.0.0
-numpy>=1.24.0
-scikit-learn>=1.3.0
-imbalanced-learn>=0.11.0
+numpy==2.4.3
+pandas==2.3.3
+scikit-learn==1.8.0
+scipy==1.17.1
+imbalanced-learn==0.14.2
 joblib>=1.3.0
 
 # ─── Visualization ──────────────────────────
-matplotlib>=3.7.0
+matplotlib==3.10.8
 seaborn>=0.12.0
 
 # ─── Explainability ─────────────────────────
-shap>=0.42.0
+shap==0.52.0
 
 # ─── API ─────────────────────────────────────
 fastapi>=0.100.0
@@ -23,3 +28,4 @@ ipykernel>=6.25.0
 
 # ─── Testing ─────────────────────────────────
 pytest>=7.4.0
+httpx>=0.27.0  # fastapi.testclient
