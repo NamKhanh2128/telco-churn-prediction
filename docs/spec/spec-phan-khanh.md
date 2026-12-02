@@ -98,9 +98,9 @@ trong `PLAN.md`, có thể đổi sang Iranian sau khi hỏi giảng viên).
 | Chỉ số chính | **AP (PR-AUC)**; kèm Precision/Recall/F1 lớp churn, ROC-AUC, Brier, ECE, lift@10% | Accuracy gây hiểu lầm khi mất cân bằng (Dummy đạt 0.735 trên IBM) |
 | Tuning | `RandomizedSearchCV`: `n_iter = min(30, số tổ hợp)`, 5-fold (Iranian: chia theo nhóm), `refit="average_precision"`, seed 42 | Lưới RF có 216 tổ hợp; 30 tổ hợp ngẫu nhiên đủ tốt mà rẻ |
 | Tune một lần | Tham số tune trên train của seed 42, ghi vào `models/tuned_params.json`, mọi phân tích dùng lại | Tiết kiệm thời gian; hạn chế ghi ở mục 9 |
-| Calibration | Platt (sigmoid), 5-fold CV trên train, `ensemble=False` (`CALIBRATION_ENSEMBLE`), RF được `clone` trước khi bọc | Xác suất đúng nghĩa để chọn ngưỡng; một rừng thay vì năm (file nhỏ, chất lượng như nhau — snapshot §8) |
+| Calibration | Platt (sigmoid), 5-fold CV trên train (Iranian: fold chia theo nhóm, cho cả RF lẫn bước Platt của LogReg/SVM), `ensemble=False` (`CALIBRATION_ENSEMBLE`), RF được `clone` trước khi bọc | Xác suất đúng nghĩa để chọn ngưỡng; một rừng thay vì năm (file nhỏ, chất lượng như nhau — snapshot §8) |
 | Ngưỡng | Chọn trên validation, tối thiểu chi phí `FP·COST_FP + FN·COST_FN` (`cost_mode="classification"`) | Chi phí bỏ sót khách (FN) lớn hơn chi phí gửi ưu đãi (FP); `COST_*` hiện là giả định |
-| Kiểm định | t có hiệu chỉnh Nadeau–Bengio (chính), Wilcoxon, McNemar; RF vs mô hình mạnh nhất còn lại | 10 lần chia có tập train chồng nhau → t thường quá lạc quan |
+| Kiểm định | t có hiệu chỉnh Nadeau–Bengio (chính), Wilcoxon, McNemar; RF vs từng mô hình còn lại, hiệu chỉnh Holm trong từng dataset và từng kiểm định (`p_holm`) | 10 lần chia có tập train chồng nhau → t thường quá lạc quan |
 
 ---
 
@@ -143,10 +143,11 @@ trong `PLAN.md`, có thể đổi sang Iranian sau khi hỏi giảng viên).
 | `DATASET_PROFILES` | Đường dẫn và cột nhãn của `ibm`, `orange`, `iranian` |
 | `load_dataset(name, keep_total_charges=False)` | Đọc và làm sạch tối thiểu; trả `X, y, profile, audit` (audit có SHA-256) |
 | `feature_lists(X, name)` | Cột số/phân loại; IBM qua `detect_feature_types` |
-| `BENCHMARK_MODELS` | `['Dummy', 'LogReg', 'RandomForest']` (+ DT/KNN/SVM, Khánh thêm trước 01/12) |
+| `BENCHMARK_MODELS` | `['Dummy', 'LogReg', 'DecisionTree', 'RandomForest', 'KNN', 'SVM_Linear', 'SVM_RBF']` — dựng giống hệt `src/train.py` (DT/KNN/SVM thêm ngày 25/11) |
 | `REQUIRED_MODELS` | `('LogReg', 'RandomForest')` — luôn chạy, kể cả với `--models` |
-| `MODEL_PARAM_GRIDS` | Lưới khi `--tune`; `_grid_for_pipeline` tự đổi `classifier__` ↔ `classifier__estimator__` khi mô hình bọc `CalibratedClassifierCV` |
-| `_build_model(name, numeric, categorical, is_ibm)` | Pipeline chưa fit; có chú thích chỗ chèn DT/KNN/SVM; `_calibrated(...)` bọc Platt cho LogReg/SVM |
+| `MODEL_PARAM_GRIDS` | Lưới khi `--tune` cho LogReg, DT, RF, KNN, SVM_Linear (chỉ `C`, như `train.py`), SVM_RBF; lưới gốc nằm trong `config.py`; `_grid_for_pipeline` tự đổi `classifier__` ↔ `classifier__estimator__` khi mô hình bọc `CalibratedClassifierCV` |
+| `_build_model(name, numeric, categorical, is_ibm, group_aware)` | Pipeline chưa fit cho cả 7 mô hình; `_calibrated(...)` bọc Platt cho LogReg/SVM tuyến tính, SVM RBF luôn được bọc (như `train.py`); `group_aware=True` (Iranian) → fold Platt là `DuplicateGroupKFold` |
+| `DuplicateGroupKFold` | `StratifiedGroupKFold` tự tính nhóm từ các dòng giống hệt nhau của X; dùng cho bước Platt bên trong pipeline, nơi không có `groups` của bên gọi |
 | `_fit_model(name, pipeline, X, y, tune, groups)` | Fit, hoặc tune bằng `RandomizedSearchCV` với CV từ `cv_splitter(groups)` |
 | `cv_splitter(groups)` | `StratifiedGroupKFold` nếu có nhóm, ngược lại `StratifiedKFold` (5 fold, seed 42) |
 | `calibration_cv(X_train, y_train, groups)` | `CV_FOLDS` hoặc danh sách fold chia theo nhóm (Iranian) |
@@ -225,16 +226,19 @@ validation (để ra quyết định). Kết quả: `results/ablation/`, snapsho
 ### 4.9. `src/model_stability.py` — 10 seed và kiểm định
 
 Mọi mô hình trong `BENCHMARK_MODELS` trừ Dummy × 10 seed (`[13, 42, 73, 101, 2025, 303, 404, 505,
-606, 707]`; `--quick`: 3 seed) × 3 dataset, tham số đã tune cố định, ngưỡng 0.5. RF được so với mô
-hình có AP trung bình cao nhất còn lại:
+606, 707]`; `--quick`: 3 seed) × 3 dataset, tham số đã tune cố định, ngưỡng 0.5. RF được so với
+**từng** mô hình còn lại (`rf_vs_others`; cột `strongest` đánh dấu mô hình có AP trung bình cao nhất):
 
 - `corrected_resampled_ttest` (Nadeau & Bengio 2003): $t = \bar d / \sqrt{(1/k + n_{test}/n_{train})\,s_d^2}$,
   bậc tự do $k-1$ — **dùng để trích dẫn**;
 - `paired_wilcoxon` (không tính đến chồng lấn; 10 cặp thì p nhỏ nhất là 0.002);
-- `mcnemar_exact` trên tập test của seed 42.
+- `mcnemar_exact` trên tập test của seed 42;
+- `holm_adjust`: trong cùng một dataset và một loại kiểm định, p-value của các đối thủ được hiệu chỉnh
+  Holm (cột `p_holm`) — dùng khi kết luận "RF tốt hơn từng mô hình DT, KNN, SVM, LogReg".
 
-Kết quả: `results/model_stability/{stability_runs,stability_summary,stat_tests}.csv`, snapshot §7.
-Mô hình nào được thêm vào `BENCHMARK_MODELS` cũng tự được đưa vào.
+Kết quả: `results/model_stability/{stability_runs,stability_summary,stat_tests}.csv`, snapshot §7 (bảng
+RF so với từng mô hình + bảng đầy đủ cho đối thủ mạnh nhất). Mô hình nào được thêm vào `BENCHMARK_MODELS`
+cũng tự được đưa vào.
 
 ### 4.10. `src/calibration_analysis.py`
 
@@ -371,7 +375,8 @@ thừa) → 34 MB (1 rừng + bản thừa) → **17 MB** (1 rừng).
 
 ### 7.1. Thùy Linh — DT, KNN, SVM
 
-Theo phân công 25/11: Khánh chạy DT, KNN, SVM trên 3 dataset (trước 01/12); Thùy Linh phụ trách lưới tham
+Theo phân công 25/11: Khánh chạy DT, KNN, SVM trên 3 dataset (đã thêm vào benchmark ngày 25/11, có trong
+snapshot §5 và §7); Thùy Linh phụ trách lưới tham
 số (`*_PARAM_GRID`), `tests/test_models.py`, notebook 03, phần phân tích và các mục 4.3, 5.1, 5.4, và xin ý
 kiến giảng viên (25–29/11). Các bước thêm một mô hình:
 
@@ -453,8 +458,7 @@ kiến giảng viên (25–29/11). Các bước thêm một mô hình:
 | Tham số tune một lần trên train của seed 42, dùng lại cho 10 seed | Một phần test của seed khác từng nằm trong train lúc tune → hơi lợi cho mô hình đã tune (RF và LogReg như nhau) | Đã ghi rõ; so sánh vẫn công bằng giữa các mô hình |
 | Chi phí FP/FN là giả định | Ngưỡng 0.054 rất thấp: gắn nhãn churn cho khoảng 3/4 số khách | Đang làm phân tích độ nhạy + chính sách top-k (Nhật Linh) |
 | Rủi ro rò rỉ theo thời gian ở Iranian (`Complains`, `Status`) | AP rất cao có thể một phần do thông tin "tương lai" | Đã ghi là câu hỏi mở; đề xuất kiểm tra |
-| Calibration bên trong LogReg/SVM chia fold theo dòng (kể cả Iranian) | Rất nhỏ với mô hình tuyến tính | Model deploy (RF) đã chia theo nhóm |
-| Không hiệu chỉnh so sánh nhiều lần | Một trong nhiều p-value nhỏ có thể do ngẫu nhiên | Kết luận dựa trên hiệu ứng lớn, nhất quán qua 10 seed |
+| So sánh nhiều lần chỉ được hiệu chỉnh trong từng dataset (Holm trên các đối thủ của RF) | Giữa các dataset và các chỉ số vẫn chưa hiệu chỉnh | Dùng `p_holm`; kết luận dựa trên hiệu ứng lớn, nhất quán qua 10 seed |
 | SHAP giải thích điểm rừng trước calibration | Đóng góp không cộng ra đúng xác suất hiển thị; thứ tự/chiều của yếu tố nhỏ có thể khác nếu giải thích trên xác suất đã calibrate | Thứ hạng rủi ro giữa các khách giữ nguyên; giải thích là của điểm rừng |
 | So sánh F1 / McNemar ở ngưỡng 0.5 | RF (class_weight, chưa calibrate) và LogReg (đã calibrate) có ngưỡng 0.5 mang ý nghĩa khác nhau | Chất lượng mô hình so bằng AP/ROC-AUC (không phụ thuộc ngưỡng); F1@0.5 chỉ là so điểm vận hành |
 | OOB và CV tính trên cùng tập train đã dùng để tune | Cả hai hơi lạc quan (CV nhiều hơn); trên Iranian OOB có thể lạc quan thêm vì bản trùng (số đo chưa cho thấy: OOB 0.889, CV 0.891, test 0.912) | Chỉ tập test là độc lập với việc tune; báo cáo test và trung bình 10 seed |
@@ -471,7 +475,7 @@ kiến giảng viên (25–29/11). Các bước thêm một mô hình:
 | trước 28/11 | Buổi hướng dẫn kỹ thuật 30–45 phút | Theo `docs/huong-dan-ky-thuat.md`; kết thúc khi cả 5 người chạy `reproduce --quick` báo `completed` |
 | 25–29/11 | Thùy Linh xin ý kiến giảng viên (D1 bộ dữ liệu chính, D3 chi phí, D6 định dạng) | Điền cột "Kết quả" trong `PLAN.md` mục 3 |
 | 29/11 | Review PR `download_data.py` (Quỳnh Anh) | Checklist 7.5; hash khớp `PLAN.md` |
-| 25/11–01/12 | Khánh chạy DT/KNN/SVM trên 3 dataset | Mục 7.1; `compare_datasets --dataset all --tune` rồi `model_stability` |
+| 25/11–01/12 | Khánh chạy DT/KNN/SVM trên 3 dataset | ✅ Xong 25/11 (snapshot §5, §7); Thùy Linh kiểm tra lưới tham số trước 04/12 |
 | 04/12 | Nhận `COST_*` (Nhật Linh) | Chạy lại `python -m src.train --tune --with-shap`; báo Hải Anh ngưỡng mới |
 | 05/12 | Review PR `policy_analysis.py` | `reproduce --quick` phải chạy luôn bước này; snapshot có §10 |
 | **06/12** | **Đóng băng số liệu** | Trên `main` sạch, máy không chạy việc khác: `python -m src.reproduce` (~40 phút; lượt 25/11 mất 3 giờ 27 phút vì máy bận) → commit `reports/results_snapshot.md`, `models/*.json`, `figures/rf/`, `figures/dataset_runs/` → `git tag v1.0-results && git push origin v1.0-results` → báo nhóm |
@@ -560,3 +564,7 @@ python -m src.export_results                          # xuất lại snapshot t�
 | Biến thể run có tên riêng (`iranian_row_wise`), cờ `--models`, `train --keep-total-charges` cần sandbox | Không biến thể nào ghi đè run chính hay model deploy |
 | `reproduce`: module tùy chọn, fragment snapshot, ghi SHA-256 + phiên bản thư viện | Các bạn nối phần của mình mà không sửa file của Khánh |
 | `matplotlib.use("Agg")` chỉ khi không chạy trong notebook; `optimize_threshold` in ASCII, có `verbose` | Notebook của các bạn vẫn hiển thị hình; không lỗi mã hóa trên Windows |
+| DT, KNN, SVM_Linear, SVM_RBF vào benchmark 3 dataset (dựng giống `train.py`) | Phân công 25/11: Khánh chạy DT/KNN/SVM trên 3 dataset; so sánh đúng đề tài (RF với DT, KNN, SVM) |
+| `model_stability`: RF so với **từng** mô hình, Holm trong từng dataset; snapshot §7 có bảng từng cặp | Báo cáo cuối kì cần kết luận RF so với từng mô hình, có kiểm soát so sánh nhiều lần |
+| Bước Platt của LogReg/SVM trên Iranian chia fold theo nhóm (`DuplicateGroupKFold`) | Review 25/11: fold theo dòng để bản sao của một khách nằm ở cả phần fit SVM lẫn phần khớp sigmoid → xác suất SVM RBF quá tự tin (Brier/ECE/F1@0.5; AP gần như không đổi) |
+| Holm tính trên p-value chưa làm tròn; snapshot §7 thêm cột `p Holm` cho bảng đối thủ mạnh nhất | Làm tròn trước khi nhân có thể đẩy `p_holm` qua ngưỡng 0.05; cột `p-value` cũ dễ bị đọc nhầm là đã hiệu chỉnh |

@@ -231,33 +231,72 @@ def _stability_models_section():
     ]
     tests = _read_optional(RESULTS_DIR / 'model_stability' / 'stat_tests.csv')
     if tests is not None and not tests.empty:
+        parts += _pairwise_table(tests)
+        strongest = tests[tests['strongest']] if 'strongest' in tests else tests
         view = pd.DataFrame({
-            'Dataset': tests['dataset'],
-            'Test': tests['test'],
-            'Scope': tests['scope'] if 'scope' in tests else '',
-            'RF': tests['rf_mean'],
-            'Rival': tests['rival'],
-            'Rival score': tests['rival_mean'],
-            'Statistic': tests['statistic'].astype(str),
-            'p-value': tests['p_value'].map(lambda p: f'{p:.3g}'),
-            'n': tests['n_pairs'],
+            'Dataset': strongest['dataset'],
+            'Test': strongest['test'],
+            'Scope': strongest['scope'] if 'scope' in strongest else '',
+            'RF': strongest['rf_mean'],
+            'Rival': strongest['rival'],
+            'Rival score': strongest['rival_mean'],
+            'Statistic': strongest['statistic'].astype(str),
+            'p-value': strongest['p_value'].map(lambda p: f'{p:.3g}'),
+            'p Holm': (strongest['p_holm'].map(lambda p: f'{p:.3g}')
+                       if 'p_holm' in strongest else ''),
+            'n': strongest['n_pairs'],
         })
         parts += [
-            'RandomForest vs the strongest other model, two-sided, not corrected for '
-            'multiple comparisons. `corrected_t` = Nadeau–Bengio corrected resampled t-test '
-            '(accounts for overlapping training sets; the one to cite), `wilcoxon` = signed-rank '
-            'test over the same seeds (ignores the overlap; smallest possible p with 10 pairs '
-            'is 0.002), `mcnemar` = exact test on the seed-42 test set. Hyper-parameters were '
-            'tuned once on the seed-42 training split and reused for every seed. `Scope`: AP and '
-            'ROC-AUC compare how well the models rank customers (model quality); F1 and McNemar '
-            'use threshold 0.5, which is a different operating point for the uncalibrated, '
-            'class-weighted RF than for the Platt-calibrated rival, so those rows compare '
-            'operating points, not models.',
+            'All tests against the strongest other model (highest mean AP), two-sided. '
+            '`p-value` is unadjusted; `p Holm` is adjusted over the rivals of the dataset '
+            '(same as the table above). '
+            '`corrected_t` = Nadeau–Bengio corrected resampled t-test (accounts for overlapping '
+            'training sets; the one to cite), `wilcoxon` = signed-rank test over the same seeds '
+            '(ignores the overlap; smallest possible p with 10 pairs is 0.002), `mcnemar` = exact '
+            'test on the seed-42 test set. Hyper-parameters were tuned once on the seed-42 training '
+            'split and reused for every seed. `Scope`: AP and ROC-AUC compare how well the models '
+            'rank customers (model quality); F1 and McNemar use threshold 0.5, which is a different '
+            'operating point for the uncalibrated, class-weighted RF than for Platt-calibrated '
+            'models, so those rows compare operating points, not models.',
             '',
             _md_table(view.astype(object).where(view.notna(), None)),
             '',
         ]
     return parts
+
+
+def _pairwise_table(tests):
+    """RF vs every other model: corrected t-test on AP and ROC-AUC, with Holm."""
+    if 'p_holm' not in tests:
+        return []
+
+    def pick(metric):
+        rows = tests[tests['test'] == f'corrected_t_{metric}'].set_index(['dataset', 'rival'])
+        return rows
+
+    ap, auc = pick('average_precision'), pick('roc_auc')
+    if ap.empty:
+        return []
+    keys = list(ap.index)
+    view = pd.DataFrame({
+        'Dataset': [k[0] for k in keys],
+        'Rival': [k[1] for k in keys],
+        'RF AP': [ap.loc[k, 'rf_mean'] for k in keys],
+        'Rival AP': [ap.loc[k, 'rival_mean'] for k in keys],
+        'p (AP)': [f"{ap.loc[k, 'p_value']:.3g}" for k in keys],
+        'p Holm (AP)': [f"{ap.loc[k, 'p_holm']:.3g}" for k in keys],
+        'RF ROC-AUC': [auc.loc[k, 'rf_mean'] if k in auc.index else None for k in keys],
+        'Rival ROC-AUC': [auc.loc[k, 'rival_mean'] if k in auc.index else None for k in keys],
+        'p Holm (ROC-AUC)': [f"{auc.loc[k, 'p_holm']:.3g}" if k in auc.index else '' for k in keys],
+    })
+    return [
+        'RandomForest vs every other model (mean over seeds; corrected resampled t-test, '
+        'two-sided). `p Holm` adjusts the p-values of the rivals of one dataset for multiple '
+        'comparisons (Holm–Bonferroni); datasets and metrics are not adjusted against each other.',
+        '',
+        _md_table(view.astype(object).where(view.notna(), None)),
+        '',
+    ]
 
 
 def _calibration_section():

@@ -32,8 +32,9 @@ bản lặp), trong đó 14 nhóm trùng
 đặc trưng nhưng **khác nhãn**. Nếu chia ngẫu nhiên theo dòng, một bản sao có thể nằm ở train còn bản kia
 ở test, và tập test không còn là khách hàng "chưa thấy". Vì vậy mỗi vector đặc trưng được băm thành một
 mã nhóm và cả nhóm luôn nằm trọn trong một tập (`StratifiedGroupKFold`, tỉ lệ thực tế ≈ 71/14/14).
-Cross-validation khi tune (mọi mô hình) và khi calibrate Random Forest trên Iranian cũng chia theo nhóm;
-bước Platt bên trong LogReg/SVM vẫn chia fold theo dòng.
+Cross-validation khi tune (mọi mô hình) và khi calibrate trên Iranian cũng chia theo nhóm: với Random
+Forest, fold được tính từ mã nhóm của tập train; với bước Platt bên trong LogReg/SVM, nhóm được tính lại
+từ chính các dòng giống hệt nhau mà bước này nhận được (`DuplicateGroupKFold`).
 
 Trên bộ dữ liệu này, cách chia theo dòng thực tế **không** làm điểm cao hơn: trong kiểm tra độ nhạy của
 `src/iranian_audit.py` qua 10 seed, AP của RF là 0.910 ± 0.022 khi chia theo nhóm và 0.890 ± 0.034 khi chia theo dòng (snapshot §4). Nhóm vẫn chọn chia theo

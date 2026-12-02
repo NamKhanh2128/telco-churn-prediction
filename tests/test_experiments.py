@@ -242,6 +242,69 @@ def test_every_tuning_grid_matches_its_pipeline():
             assert key in valid, f'{name}: grid key {key} is not a pipeline parameter'
 
 
+def test_duplicate_group_kfold_keeps_copies_in_one_fold():
+    from src.compare_datasets import DuplicateGroupKFold
+
+    rng = np.random.default_rng(1)
+    base = rng.normal(size=(80, 3))
+    X = np.vstack([base, base[:30], base[:10]])          # 40 copies of 30 different rows
+    y = rng.integers(0, 2, len(X))
+    tested = []
+    for train, test in DuplicateGroupKFold(n_splits=5, shuffle=True, random_state=0).split(X, y):
+        train_rows = {tuple(row) for row in X[train]}
+        assert not any(tuple(row) in train_rows for row in X[test])
+        tested.extend(test)
+    assert sorted(tested) == list(range(len(X)))
+
+
+def test_platt_folds_are_group_aware_only_on_the_group_protocol(tmp_path, monkeypatch):
+    import src.compare_datasets as compare
+
+    for name in ['LogReg', 'SVM_Linear', 'SVM_RBF']:
+        plain = compare._build_model(name, NUMERIC, CATEGORICAL, False).named_steps['classifier']
+        grouped = compare._build_model(
+            name, NUMERIC, CATEGORICAL, False, group_aware=True,
+        ).named_steps['classifier']
+        if isinstance(plain, CalibratedClassifierCV):
+            assert plain.cv == compare.CV_FOLDS, name                # same as src.train
+            assert isinstance(grouped.cv, compare.DuplicateGroupKFold), name
+
+    monkeypatch.setattr(compare, 'MODELS_DIR', tmp_path)
+    monkeypatch.setattr(compare, 'OFFICIAL_TUNED_PARAMS_PATH', tmp_path / 'missing.json')
+    X, _ = _contract_frame('orange')
+    folds = {
+        (dataset, run): compare.build_benchmark_model(
+            'SVM_RBF', X, dataset, run_name=run,
+        ).named_steps['classifier'].cv
+        for dataset, run in [('iranian', None), ('iranian', 'iranian_row_wise'), ('orange', None)]
+    }
+    assert isinstance(folds[('iranian', None)], compare.DuplicateGroupKFold)
+    assert folds[('iranian', 'iranian_row_wise')] == compare.CV_FOLDS
+    assert folds[('orange', None)] == compare.CV_FOLDS
+
+
+def test_svm_rbf_is_calibrated_even_with_the_flag_off(monkeypatch):
+    """Like src.train: SVC(probability=False) has no predict_proba of its own."""
+    import src.compare_datasets as compare
+
+    monkeypatch.setattr(compare, 'CALIBRATE_PROBABILITIES', False)
+    svm = compare._build_model('SVM_RBF', NUMERIC, CATEGORICAL, False).named_steps['classifier']
+    assert isinstance(svm, CalibratedClassifierCV)
+
+
+def test_group_aware_platt_fits_on_rows_with_copies():
+    from src.compare_datasets import _build_model
+
+    X, y = _toy(n=200, seed=3)
+    X = pd.concat([X, X.iloc[:60]], ignore_index=True)
+    y = pd.concat([y, y.iloc[:60]], ignore_index=True)
+    for name in ['LogReg', 'SVM_Linear', 'SVM_RBF']:
+        pipeline = _build_model(name, NUMERIC, CATEGORICAL, False, group_aware=True)
+        pipeline.fit(X, y)
+        proba = pipeline.predict_proba(X.iloc[:20])[:, 1]
+        assert np.all((proba >= 0) & (proba <= 1)), name
+
+
 # ─── Same IBM model in src.train and src.compare_datasets ─────
 
 def test_ibm_features_match_between_train_and_compare(tmp_path, monkeypatch):
@@ -512,6 +575,59 @@ def test_validation_curves_always_include_the_tuned_value():
     for param, values in RF_PARAM_GRID.items():
         if param in CURVES:
             assert set(values) <= set(CURVES[param]), param
+
+
+def test_holm_adjustment_matches_definition():
+    from src.model_stability import holm_adjust
+
+    adjusted = holm_adjust([0.01, 0.04, 0.03, 0.20])
+    # sorted 0.01, 0.03, 0.04, 0.20 -> x4, x3, x2, x1, made monotone
+    assert np.allclose(adjusted, [0.04, 0.09, 0.09, 0.20])
+
+
+def test_rf_is_tested_against_every_other_model():
+    from src.model_stability import rf_vs_others
+
+    rng = np.random.default_rng(0)
+    rows = []
+    for seed in range(10):
+        for model, base in [('RandomForest', 0.80), ('LogReg', 0.70), ('KNN', 0.60)]:
+            row = {'dataset': 'x', 'model': model, 'seed': seed, 'n_train': 700, 'n_test': 150}
+            for metric in ['average_precision', 'roc_auc', 'f1_churn']:
+                row[metric] = base + rng.normal(0, 0.01)
+            rows.append(row)
+    tests = pd.DataFrame(rf_vs_others(pd.DataFrame(rows), {}, 'x'))
+    assert set(tests['rival']) == {'LogReg', 'KNN'}
+    assert tests.loc[tests['strongest'], 'rival'].unique().tolist() == ['LogReg']
+    family = tests[tests['test'] == 'corrected_t_average_precision']
+    assert len(family) == 2 and (family['p_holm'] >= family['p_value']).all()
+
+
+def test_holm_is_applied_before_rounding(monkeypatch):
+    """p_holm must be the Holm value of the real p-values, not of the rounded ones."""
+    import src.model_stability as stability
+
+    seen = []
+    real_holm = stability.holm_adjust
+    monkeypatch.setattr(stability, 'holm_adjust', lambda p: seen.append(list(p)) or real_holm(p))
+    rng = np.random.default_rng(4)
+    rows = []
+    for seed in range(10):
+        for model, base in [('RandomForest', 0.80), ('LogReg', 0.79), ('KNN', 0.78)]:
+            row = {'dataset': 'x', 'model': model, 'seed': seed, 'n_train': 700, 'n_test': 150}
+            for metric in ['average_precision', 'roc_auc', 'f1_churn']:
+                row[metric] = base + rng.normal(0, 0.02)
+            rows.append(row)
+    tests = pd.DataFrame(stability.rf_vs_others(pd.DataFrame(rows), {}, 'x'))
+    assert any(p != float(f'{p:.3g}') for family in seen for p in family)   # unrounded input
+    assert all(p == float(f'{p:.3g}') for p in tests['p_value'])           # rounded output
+
+
+def test_benchmark_has_the_models_of_the_topic():
+    from src.compare_datasets import BENCHMARK_MODELS, MODEL_PARAM_GRIDS
+
+    for name in ['RandomForest', 'DecisionTree', 'KNN', 'SVM_Linear', 'SVM_RBF']:
+        assert name in BENCHMARK_MODELS and name in MODEL_PARAM_GRIDS
 
 
 def test_stability_tests_label_threshold_dependent_rows():

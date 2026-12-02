@@ -44,12 +44,13 @@ hóa, SMOTE, calibration, tuning) nằm trong Pipeline và chỉ fit trên train
 chọn trên validation; Iranian chia theo nhóm để các dòng trùng không nằm ở cả train và test.
 
 **7. Các kiểm định thống kê cho biết điều gì? p-value nhỏ nghĩa là gì, và không có nghĩa là gì?**
-Nhóm so RF với mô hình mạnh nhất còn lại trên cùng 10 lần chia (§7). Kiểm định chính là t có hiệu chỉnh
-của Nadeau và Bengio: 10 tập train chồng lên nhau nên các lần chia không độc lập, hệ số của phương sai được
-cộng thêm n_test/n_train (thành 1/k + n_test/n_train, phương sai lớn gấp khoảng 3 lần với 10 lần chia). Wilcoxon (xếp hạng hiệu số) và McNemar (số khách một mô hình đúng còn mô hình kia sai, trên
-cùng tập test) dùng để đối chiếu. p-value nhỏ nghĩa là chênh lệch khó xảy ra nếu hai mô hình thực sự ngang
-nhau; nó **không** cho biết chênh lệch lớn hay có ý nghĩa thực tế, và các p-value chưa hiệu chỉnh cho việc
-so sánh nhiều lần.
+Nhóm so RF với từng mô hình còn lại (LogReg, DT, KNN, SVM tuyến tính, SVM RBF) trên cùng 10 lần chia (§7).
+Kiểm định chính là t có hiệu chỉnh của Nadeau và Bengio: 10 tập train chồng lên nhau nên các lần chia không
+độc lập, hệ số của phương sai được cộng thêm n_test/n_train (thành 1/k + n_test/n_train, phương sai lớn gấp
+khoảng 3 lần với 10 lần chia). Wilcoxon (xếp hạng hiệu số) và McNemar (số khách một mô hình đúng còn mô hình
+kia sai, trên cùng tập test) dùng để đối chiếu. Vì mỗi dataset có 5 phép so sánh, p-value được hiệu chỉnh
+Holm–Bonferroni (cột `p_holm`) để xác suất kết luận sai ít nhất một lần vẫn ≤ 5%. p-value nhỏ nghĩa là chênh
+lệch khó xảy ra nếu hai mô hình thực sự ngang nhau; nó **không** cho biết chênh lệch lớn hay có ý nghĩa thực tế.
 
 **8. Làm sao tái lập đúng kết quả?**
 Seed cố định ở mọi bước ngẫu nhiên; SHA-256 của dữ liệu và phiên bản thư viện ghi trong log và đầu snapshot;
@@ -67,5 +68,5 @@ ngưỡng (AP, ROC-AUC), và ở đó hai mô hình ngang nhau.
 
 **10. Tham số tune một lần rồi dùng cho cả 10 seed — có thiên vị không?**
 Có một chút: tham số được chọn trên tập train của seed 42, mà tập test của các seed khác có thể chứa một
-phần dữ liệu đó, nên kết quả 10 seed hơi lạc quan cho các mô hình đã tune. Thiên vị này như nhau cho RF và
-LogReg nên không làm lệch so sánh giữa hai mô hình; nhóm ghi rõ hạn chế này trong snapshot.
+phần dữ liệu đó, nên kết quả 10 seed hơi lạc quan cho các mô hình đã tune. Mọi mô hình (trừ Dummy) đều được
+tune theo cùng cách nên thiên vị này không nghiêng về RF; nhóm ghi rõ hạn chế này trong snapshot.

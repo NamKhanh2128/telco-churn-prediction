@@ -11,11 +11,12 @@ fitted on the training split with the hyper-parameters tuned in the main
 benchmark (models/tuned_params.json; the defaults of src.config, with a
 warning, when the benchmark was never tuned) and scored on the test split at
 threshold 0.5.
-Models added to BENCHMARK_MODELS later (DT, KNN, SVM) are picked up
+The models are those of BENCHMARK_MODELS (LogReg, DecisionTree, RandomForest,
+KNN, SVM_Linear, SVM_RBF); a model added there later is picked up
 automatically.
 
-Statistical tests compare RandomForest with the strongest other model
-(highest mean average precision):
+Statistical tests compare RandomForest with EVERY other model (column
+`strongest` marks the one with the highest mean average precision):
     - corrected resampled t-test (Nadeau & Bengio, 2003) on the paired
       per-seed scores. The 10 training sets overlap, so the per-seed
       differences are not independent; the variance is inflated by
@@ -23,7 +24,9 @@ Statistical tests compare RandomForest with the strongest other model
     - Wilcoxon signed-rank test on the same pairs (no correction for the
       overlap, so it is optimistic; with 10 pairs its smallest p is 0.002);
     - McNemar exact test on the test predictions of the main seed (42).
-All are two-sided and NOT corrected for multiple comparisons.
+All are two-sided. Within one dataset and one test, the p-values of the
+different rivals are Holm-adjusted (`p_holm`); comparisons across datasets and
+metrics are not adjusted.
 
 What the tests compare (column `scope` of stat_tests.csv):
     - AP and ROC-AUC do not depend on a threshold: they compare how well the
@@ -36,12 +39,12 @@ What the tests compare (column `scope` of stat_tests.csv):
 
 Limitation: hyper-parameters were tuned once, on the seed-42 training split,
 and are reused for every seed. Other seeds' test rows may have been part of
-that training split, which favours tuned models a little (RF and LogReg alike).
+that training split, which favours tuned models a little (all models alike).
 
 Outputs (results/model_stability/):
     stability_runs.csv     one row per dataset/model/seed
     stability_summary.csv  mean, std, min, max per dataset/model/metric
-    stat_tests.csv         RF vs strongest other model per dataset
+    stat_tests.csv         RF vs every other model per dataset (p_value, p_holm)
 """
 
 import argparse
@@ -160,16 +163,22 @@ def paired_wilcoxon(scores_a, scores_b):
     return float(result.statistic), float(result.pvalue)
 
 
-def rf_vs_strongest(runs, main_predictions, dataset_name):
-    """Test RandomForest against the other model with the highest mean AP."""
-    data = runs[runs['dataset'] == dataset_name]
-    others = data[data['model'] != 'RandomForest']
-    if others.empty or 'RandomForest' not in set(data['model']):
-        return []
-    rival = others.groupby('model')['average_precision'].mean().idxmax()
-    rf = data[data['model'] == 'RandomForest'].sort_values('seed')
-    other = data[data['model'] == rival].sort_values('seed')
+def holm_adjust(p_values):
+    """Holm–Bonferroni adjusted p-values (same order as the input)."""
+    p_values = np.asarray(p_values, dtype=float)
+    m = p_values.size
+    adjusted = np.empty(m)
+    running = 0.0
+    for rank, index in enumerate(np.argsort(p_values, kind='stable')):
+        running = max(running, min(1.0, (m - rank) * p_values[index]))
+        adjusted[index] = running
+    return adjusted
+
+
+def _tests_vs(rival, rf, other, main_predictions, dataset_name):
+    """Every test of RandomForest against one other model."""
     rows = []
+    base = {'dataset': dataset_name, 'rival': rival, 'n_pairs': int(len(rf))}
     if {'n_train', 'n_test'} <= set(rf.columns):
         ratio = float((rf['n_test'] / rf['n_train']).mean())
         for metric in TEST_METRICS:
@@ -177,45 +186,77 @@ def rf_vs_strongest(runs, main_predictions, dataset_name):
                 rf[metric].values, other[metric].values, ratio,
             )
             rows.append({
-                'dataset': dataset_name,
+                **base,
                 'test': f'corrected_t_{metric}',
                 'scope': _scope(metric),
                 'rf_mean': round(float(rf[metric].mean()), 4),
-                'rival': rival,
                 'rival_mean': round(float(other[metric].mean()), 4),
                 'statistic': None if statistic is None else round(statistic, 4),
-                'p_value': _sig(p_value),
-                'n_pairs': int(len(rf)),
+                'p_value': p_value,
             })
     for metric in TEST_METRICS:
         statistic, p_value = paired_wilcoxon(rf[metric].values, other[metric].values)
         rows.append({
-            'dataset': dataset_name,
+            **base,
             'test': f'wilcoxon_{metric}',
             'scope': _scope(metric),
             'rf_mean': round(float(rf[metric].mean()), 4),
-            'rival': rival,
             'rival_mean': round(float(other[metric].mean()), 4),
             'statistic': None if statistic is None else round(statistic, 4),
-            'p_value': _sig(p_value),
-            'n_pairs': int(len(rf)),
+            'p_value': p_value,
         })
     if 'RandomForest' in main_predictions and rival in main_predictions:
         y_true, rf_pred = main_predictions['RandomForest']
         _, rival_pred = main_predictions[rival]
         b, c, p_value = mcnemar_exact(y_true, rf_pred, rival_pred)
         rows.append({
-            'dataset': dataset_name,
+            **base,
             'test': f'mcnemar_accuracy_seed{RANDOM_STATE}',
             'scope': _scope('accuracy'),
             'rf_mean': round(float(np.mean(rf_pred == y_true)), 4),
-            'rival': rival,
             'rival_mean': round(float(np.mean(rival_pred == y_true)), 4),
             'statistic': f'b={b}, c={c}',
-            'p_value': _sig(p_value),
+            'p_value': p_value,
             'n_pairs': int(len(y_true)),
         })
     return rows
+
+
+def rf_vs_others(runs, main_predictions, dataset_name):
+    """Test RandomForest against every other model of one dataset.
+
+    Rivals are listed by mean AP (strongest first; column `strongest` marks the
+    first one). For each test (e.g. corrected_t_average_precision) the p-values
+    of the different rivals form one family, adjusted with Holm (`p_holm`), so
+    a conclusion like "RF beats each of DT, KNN, SVM" controls the
+    family-wise error at 5%. Comparisons across datasets and metrics are not
+    adjusted.
+    """
+    data = runs[runs['dataset'] == dataset_name]
+    others = data[data['model'] != 'RandomForest']
+    if others.empty or 'RandomForest' not in set(data['model']):
+        return []
+    order = others.groupby('model')['average_precision'].mean().sort_values(ascending=False)
+    rf = data[data['model'] == 'RandomForest'].sort_values('seed')
+    rows = []
+    for rank, rival in enumerate(order.index):
+        other = data[data['model'] == rival].sort_values('seed')
+        for row in _tests_vs(rival, rf, other, main_predictions, dataset_name):
+            row['strongest'] = rank == 0
+            rows.append(row)
+    # Holm on the unrounded p-values; both columns are rounded afterwards.
+    for test in {row['test'] for row in rows}:
+        family = [row for row in rows if row['test'] == test]
+        for row, adjusted in zip(family, holm_adjust([row['p_value'] for row in family])):
+            row['p_holm'] = _sig(adjusted)
+    for row in rows:
+        row['p_value'] = _sig(row['p_value'])
+    return rows
+
+
+def rf_vs_strongest(runs, main_predictions, dataset_name):
+    """Tests of RandomForest against the strongest other model only (by mean AP)."""
+    return [row for row in rf_vs_others(runs, main_predictions, dataset_name) if row['strongest']]
 
 
 def _sig(value):
@@ -238,7 +279,7 @@ def main():
         rows, main_predictions = run_stability(dataset_name, seeds, models)
         all_rows.extend(rows)
         test_rows.extend(
-            rf_vs_strongest(pd.DataFrame(rows), main_predictions, dataset_name)
+            rf_vs_others(pd.DataFrame(rows), main_predictions, dataset_name)
         )
 
     STABILITY_DIR.mkdir(parents=True, exist_ok=True)
@@ -252,8 +293,10 @@ def main():
     print('\n=== STABILITY (mean ± std over seeds, test set, threshold 0.5) ===')
     view = summary[summary['metric'].isin(['f1_churn', 'roc_auc', 'average_precision'])]
     print(view.to_string(index=False))
-    print('\n=== RF vs strongest other model ===')
-    print(tests.to_string(index=False))
+    print('\n=== RF vs every other model (threshold-free tests) ===')
+    threshold_free = tests[tests['test'].str.startswith('corrected_t_')
+                           & (tests['scope'] == 'ranking (threshold-free)')]
+    print(threshold_free.to_string(index=False))
     print(f'\nSaved {STABILITY_DIR}')
 
 

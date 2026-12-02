@@ -86,21 +86,24 @@ git restore models figures/rf figures/dataset_runs reports/results_snapshot.md
 
 ## 5. Bắt đầu phần code của bạn
 
-### Thêm DT/KNN/SVM vào benchmark (`src/compare_datasets.py`)
+### DT, KNN, SVM trong benchmark (`src/compare_datasets.py`)
 
-Theo phân công 25/11, Khánh chạy DT/KNN/SVM trên 3 dataset; Thùy Linh phụ trách lưới tham số
-(`*_PARAM_GRID` trong `src/config.py`), `tests/test_models.py`, notebook 03 và phần phân tích.
+Từ 25/11, `BENCHMARK_MODELS` đã có đủ 7 mô hình: Dummy, LogReg, DecisionTree, RandomForest, KNN,
+SVM_Linear, SVM_RBF, dựng giống hệt `src/train.py` (Khánh thêm theo phân công 25/11). Thùy Linh phụ
+trách lưới tham số (`DT_PARAM_GRID`, `KNN_PARAM_GRID`, `SVM_PARAM_GRID`, `SVM_RBF_PARAM_GRID` trong
+`src/config.py`), `tests/test_models.py`, notebook 03 và phần phân tích. Muốn thêm một mô hình khác:
 
 1. Thêm tên mô hình vào `BENCHMARK_MODELS`.
-2. Thêm nhánh trong `_build_model`, ngay chỗ có chú thích *"Comparison models (DT, KNN, SVM)"*
-   (lấy `src/train.py` bước 4 làm mẫu; nhớ import lớp mô hình và `DEFAULT_*_PARAMS`):
+2. Thêm nhánh trong `_build_model`, cạnh các nhánh DT/KNN/SVM (lấy `src/train.py` bước 4 làm mẫu;
+   nhớ import lớp mô hình và `DEFAULT_*_PARAMS`). Ví dụ hai nhánh đang có:
 
 ```python
 elif name == 'KNN':
     classifier = KNeighborsClassifier(**DEFAULT_KNN_PARAMS)
     scale_numeric = True                      # KNN/SVM bắt buộc chuẩn hóa
-elif name == 'SVM_RBF':
-    classifier = _calibrated(SVC(**DEFAULT_SVM_RBF_PARAMS))   # Platt, giống train.py
+elif name == 'SVM_Linear':
+    # Platt, giống train.py; group_aware: trên Iranian fold Platt chia theo nhóm dòng trùng
+    classifier = _calibrated(LinearSVC(**DEFAULT_SVM_PARAMS), group_aware)
     scale_numeric = True
 ```
 
@@ -112,7 +115,15 @@ elif name == 'SVM_RBF':
    `results/dataset_runs/model_comparison_long.csv`; tham số tốt nhất được ghi vào
    `models/tuned_params.json`. Chỉ chạy lại một vài mô hình: `--models KNN SVM_RBF` (RF và LogReg luôn
    chạy kèm). Độ ổn định 10 seed (`src.model_stability`) và bảng calibration tự nhận mô hình mới.
-6. Test riêng của bạn trong `tests/test_models.py`.
+6. Thùy Linh: khi đổi lưới trong `src/config.py`, chạy lại bước 5 và kiểm tra tham số tốt nhất không nằm
+   ở biên lưới; test riêng trong `tests/test_models.py`.
+
+**Đọc kết quả độ ổn định và kiểm định (cho mục 5.1):** `results/model_stability/stability_summary.csv`
+có mean/std/min/max của từng chỉ số theo (dataset, mô hình) qua 10 seed. `stat_tests.csv` so RF với
+**từng** mô hình còn lại: chọn dòng `test == 'corrected_t_average_precision'` (hoặc `..._roc_auc`), cột
+`rival` là mô hình được so, `p_holm` là p-value đã hiệu chỉnh Holm trong cùng dataset — dùng cột này khi
+kết luận "RF tốt hơn từng mô hình". Các dòng `scope == 'operating point @0.5'` (F1, McNemar) chỉ so
+điểm vận hành ở ngưỡng 0.5, không dùng để kết luận mô hình nào tốt hơn. Snapshot §7 có sẵn bảng tóm tắt.
 
 ### Nhật Linh — `src/policy_analysis.py`
 

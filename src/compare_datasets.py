@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 import sklearn
 import matplotlib
+from scipy import sparse
 if 'ipykernel' not in sys.modules:  # scripts: no display; notebooks keep inline plots
     matplotlib.use('Agg')
 import matplotlib.pyplot as plt
@@ -26,6 +27,9 @@ from sklearn.calibration import CalibratedClassifierCV
 from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.svm import LinearSVC, SVC
+from sklearn.tree import DecisionTreeClassifier
 from sklearn.model_selection import (
     ParameterGrid,
     RandomizedSearchCV,
@@ -54,9 +58,17 @@ from src.config import (
     TUNED_PARAMS_FILENAME,
     USE_FEATURE_ENGINEERING,
     VALIDATION_SIZE,
+    DEFAULT_DT_PARAMS,
+    DEFAULT_KNN_PARAMS,
     DEFAULT_LR_PARAMS,
     DEFAULT_RF_PARAMS,
+    DEFAULT_SVM_PARAMS,
+    DEFAULT_SVM_RBF_PARAMS,
+    DT_PARAM_GRID,
+    KNN_PARAM_GRID,
     RF_PARAM_GRID,
+    SVM_PARAM_GRID,
+    SVM_RBF_PARAM_GRID,
 )
 from src.data_loader import detect_feature_types, get_file_sha256
 from src.evaluate import compute_metrics
@@ -101,7 +113,11 @@ DATASET_PROFILES = {
 # comparison tables, src.model_stability (10 seeds + tests vs RF),
 # src.calibration_analysis and the snapshot. tests/test_experiments.py checks
 # every model listed here (fits, valid probabilities, grid keys match).
-BENCHMARK_MODELS = ['Dummy', 'LogReg', 'RandomForest']
+# Same models, same order and same construction as src.train (IBM), so the IBM
+# rows of the benchmark match the IBM comparison table.
+BENCHMARK_MODELS = [
+    'Dummy', 'LogReg', 'DecisionTree', 'RandomForest', 'KNN', 'SVM_Linear', 'SVM_RBF',
+]
 # RandomForest (deployed model) and LogReg (comparison columns of
 # dataset_comparison.csv) are always run, even with --models.
 REQUIRED_MODELS = ('LogReg', 'RandomForest')
@@ -109,9 +125,18 @@ REQUIRED_MODELS = ('LogReg', 'RandomForest')
 # Search spaces used with --tune. Keys may be written for a bare classifier
 # ("classifier__C") or for one wrapped in CalibratedClassifierCV
 # ("classifier__estimator__C"); _grid_for_pipeline adapts them to the pipeline.
+# The DT/KNN/SVM grids themselves live in src.config. Like src.train, the
+# Platt-calibrated linear SVM tunes C only.
 MODEL_PARAM_GRIDS = {
     'LogReg': {'classifier__C': [0.01, 0.1, 1.0, 5.0, 10.0]},
+    'DecisionTree': DT_PARAM_GRID,
     'RandomForest': RF_PARAM_GRID,
+    'KNN': KNN_PARAM_GRID,
+    'SVM_Linear': (
+        {'classifier__C': SVM_PARAM_GRID['classifier__C']}
+        if CALIBRATE_PROBABILITIES else SVM_PARAM_GRID
+    ),
+    'SVM_RBF': SVM_RBF_PARAM_GRID,
 }
 
 LONG_TABLE_METRICS = [
@@ -352,11 +377,13 @@ def save_tuned_params(run_name, model_results, provenance, partial=False):
 def build_benchmark_model(model_name, X, dataset_name, run_name=None):
     '''Benchmark pipeline for one model, with tuned parameters when available.'''
     numeric_features, categorical_features = feature_lists(X, dataset_name)
+    split_method = 'row_wise' if run_name == 'iranian_row_wise' else 'default'
     pipeline = _build_model(
         model_name,
         numeric_features,
         categorical_features,
         is_ibm=(dataset_name == 'ibm'),
+        group_aware=is_group_aware(dataset_name, split_method),
     )
     params = tuned_params(run_name or dataset_name, model_name)
     grid = _grid_for_pipeline(model_name, pipeline) or {}
@@ -379,8 +406,35 @@ def _scores(estimator, X):
     return None
 
 
-def _calibrated(estimator):
-    '''Platt-scale a model whose scores are not probabilities (LogReg, SVM).
+class DuplicateGroupKFold(StratifiedGroupKFold):
+    '''StratifiedGroupKFold whose groups are the identical rows of X itself.
+
+    The Platt scaling of LogReg/SVM runs inside the pipeline: CalibratedClassifierCV
+    only receives the preprocessed training rows (a different subset in every
+    tuning fold), never the caller's groups. Identical input rows stay identical
+    after preprocessing, so recomputing the groups from X keeps the copies of one
+    customer in the same calibration fold, as feature_groups() does for the
+    split and the tuning CV.
+    '''
+
+    def split(self, X, y=None, groups=None):
+        values = X.toarray() if sparse.issparse(X) else np.asarray(X)
+        _, row_groups = np.unique(values, axis=0, return_inverse=True)
+        return super().split(values, y, np.asarray(row_groups).ravel())
+
+
+def _calibration_folds(group_aware=False):
+    '''Calibration CV of LogReg/SVM: group-aware on the group-aware protocol (Iranian).
+
+    Otherwise CV_FOLDS, exactly as src.train, so the IBM rows match the IBM table.
+    '''
+    if group_aware:
+        return DuplicateGroupKFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_STATE)
+    return CV_FOLDS
+
+
+def _calibrated(estimator, group_aware=False):
+    '''Platt-scale a model whose scores are not probabilities (LogReg, linear SVM).
 
     With CALIBRATE_PROBABILITIES the model is wrapped in CalibratedClassifierCV,
     so its grid keys become "classifier__estimator__<param>" (handled by
@@ -388,27 +442,48 @@ def _calibrated(estimator):
     '''
     if not CALIBRATE_PROBABILITIES:
         return estimator
-    return CalibratedClassifierCV(estimator, method=CALIBRATION_METHOD, cv=CV_FOLDS)
+    return CalibratedClassifierCV(
+        estimator, method=CALIBRATION_METHOD, cv=_calibration_folds(group_aware),
+    )
 
 
-def _build_model(name, numeric_features, categorical_features, is_ibm=False):
+def _build_model(name, numeric_features, categorical_features, is_ibm=False, group_aware=False):
     '''Unfitted pipeline [feature_engineer (IBM)] -> preprocessor -> classifier.
 
     Each branch sets the classifier and whether numeric columns are scaled
     (True for distance-based and linear models, False for trees).
+    group_aware: the run uses the group-aware protocol (Iranian), so the Platt
+    scaling of LogReg/SVM uses DuplicateGroupKFold instead of row-wise folds.
     '''
     if name == 'RandomForest':
         classifier = RandomForestClassifier(**DEFAULT_RF_PARAMS)
         scale_numeric = False
     elif name == 'LogReg':
-        classifier = _calibrated(LogisticRegression(**DEFAULT_LR_PARAMS))
+        classifier = _calibrated(LogisticRegression(**DEFAULT_LR_PARAMS), group_aware)
         scale_numeric = True
     elif name == 'Dummy':
         classifier = DummyClassifier(strategy='most_frequent')
         scale_numeric = False
-    # ── Comparison models (DT, KNN, SVM): DecisionTree, KNN, SVM_Linear, SVM_RBF ──
-    # Add one `elif name == '...':` branch per model here, using the DEFAULT_*_PARAMS
-    # of src.config; wrap SVMs in _calibrated(...) as src.train does.
+    # ── Comparison models (DT, KNN, SVM), built exactly as in src.train ──
+    elif name == 'DecisionTree':
+        classifier = DecisionTreeClassifier(**DEFAULT_DT_PARAMS)
+        scale_numeric = False
+    elif name == 'KNN':
+        classifier = KNeighborsClassifier(**DEFAULT_KNN_PARAMS)
+        scale_numeric = True
+    elif name == 'SVM_Linear':
+        # LinearSVC has no predict_proba: Platt scaling gives valid probabilities.
+        classifier = _calibrated(LinearSVC(**DEFAULT_SVM_PARAMS), group_aware)
+        scale_numeric = True
+    elif name == 'SVM_RBF':
+        # Always Platt-scaled, whatever CALIBRATE_PROBABILITIES says (as in src.train):
+        # SVC(probability=False) has no predict_proba of its own.
+        classifier = CalibratedClassifierCV(
+            SVC(**DEFAULT_SVM_RBF_PARAMS),
+            method=CALIBRATION_METHOD,
+            cv=_calibration_folds(group_aware),
+        )
+        scale_numeric = True
     else:
         raise ValueError(
             f'Unknown model {name!r}: add a branch for it in _build_model '
@@ -640,7 +715,8 @@ def run_dataset(dataset_name, tune=False, keep_total_charges=False, split_method
 
     group_aware = is_group_aware(dataset_name, split_method)
     actual_split = 'group_aware' if group_aware else 'stratified_row_wise'
-    # Group-aware protocol: tuning and calibration CV keep duplicates in one fold.
+    # Group-aware protocol: the tuning CV, the RF calibration and the Platt scaling
+    # of LogReg/SVM all keep duplicates in one fold.
     train_groups = feature_groups(X_train) if group_aware else None
 
     dataset_label = _run_label(dataset_name, run_name)
@@ -656,6 +732,7 @@ def run_dataset(dataset_name, tune=False, keep_total_charges=False, split_method
             numeric_features,
             categorical_features,
             is_ibm=is_ibm,
+            group_aware=group_aware,
         )
         fitted, best_params, train_time = _fit_model(
             model_name,

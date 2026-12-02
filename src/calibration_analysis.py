@@ -17,8 +17,9 @@ predicted probability next to the test churn rate, AP / Brier / ECE on the
 validation split (val_* columns: the deployment choice is read from these,
 never from test), fit time, and the size of the serialized model with and
 without joblib compression. The calibration CV of the RF variants is
-group-aware on Iranian (duplicates stay in one fold); LogReg keeps its built-in
-row-wise cv=5. Saves a reliability diagram per dataset (test split).
+group-aware on Iranian (duplicates stay in one fold); LogReg and the SVMs keep
+their own built-in Platt CV (5 folds, group-aware on Iranian through
+DuplicateGroupKFold). Saves a reliability diagram per dataset (test split).
 
 Outputs:
     results/calibration/calibration_comparison.csv
