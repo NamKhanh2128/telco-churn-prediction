@@ -69,7 +69,7 @@ Mai Thùy Linh mang bảng này đi gặp giảng viên **trước 29/11**, rồ
 | D2 | Giao thức đánh giá | 70/15/15 stratified; Iranian dùng group-aware; tuning 5-fold CV theo AP | Thùy Linh + Nam Khánh | 29/11 | ☐ |
 | D3 | Chi phí FP/FN và cách tính | classification cost (FP·c_FP + FN·c_FN) **hoặc** action cost (số KH được liên hệ·c_action + FN·c_FN); 2–3 kịch bản có căn cứ | Nhật Linh | 29/11 | ☐ |
 | D4 | Chính sách quyết định cho demo | ngưỡng tối ưu chi phí / top-k theo ngân sách / 3 mức rủi ro | Nhật Linh + Hải Anh | 04/12 | ☐ |
-| D5 | Kênh deploy | Render (Docker) / Hugging Face Spaces (Docker) | Hải Anh | 04/12 | ☐ |
+| D5 | Kênh deploy | Render (Docker) / Hugging Face Spaces (Docker) | Hải Anh | 04/12 | ✅ Hugging Face Spaces (Docker), Hải Anh chốt 01/12 |
 | D6 | Định dạng báo cáo nộp | Word / LaTeX (Overleaf) — theo yêu cầu của giảng viên | Hải Anh | 29/11 | ☐ |
 
 **Nếu D1 = Iranian**, ảnh hưởng: Nam Khánh phân tích RF/SHAP trên Iranian; Hải Anh đổi schema
