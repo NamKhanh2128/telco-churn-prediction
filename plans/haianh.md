@@ -26,16 +26,17 @@
 
 ### Tuần 1 (24–29/11) — chốt giao thức, môi trường chung
 
-- [ ] **Chuẩn bị 1 trang tóm tắt cho giảng viên** (nháp: `docs/brief_giang_vien.md`, chuyển cho Thùy Linh), gồm:
+- [x] **Chuẩn bị 1 trang tóm tắt cho giảng viên** (nháp: `docs/brief_giang_vien.md`, chuyển cho Thùy Linh), gồm:
   - 3 dataset; kết quả snapshot §1 và §3.
   - Lý do Iranian khớp mô tả đề tài (khiếu nại, tần suất sử dụng, gói cước…).
   - Rủi ro của dữ liệu Iranian: dòng trùng lặp; `Complains`/`Status`/`Customer Value` có thể chưa
     có tại thời điểm dự đoán.
   - Đề xuất chi phí của Nhật Linh.
-  - ✅ Nháp xong (29/11), chờ phần chi phí của Nhật Linh.
+  - ✅ Xong (04/12): mục 4 đã có đề xuất chi phí của Nhật Linh.
 
   Quỳnh Anh và Nhật Linh gửi phần của họ trước 27/11.
-- [ ] Nhận kết quả D1, D2, D3, D6 từ Thùy Linh (người gặp giảng viên) để cập nhật schema API/giao diện.
+- [x] Nhận kết quả D1, D2, D3, D6 từ Thùy Linh (người gặp giảng viên) để cập nhật schema API/giao diện.
+  - ✅ D1–D6 ghi vào `PLAN.md` (PR #7, 04/12).
 - [x] Viết `docs/report/00-outline.md`: dàn ý chương/mục, số trang dự kiến, danh sách hình/bảng và
   người phụ trách, quy ước trình bày (đánh số hình, trích dẫn, thuật ngữ Việt–Anh).
 - [x] **Ghim phiên bản:** `requirements.txt` hiện chỉ có `>=`, nhưng file model `.joblib` phụ thuộc
@@ -55,20 +56,22 @@
 - [x] **Kích thước model deploy:** nén bằng `joblib.dump(..., compress=3)`, kết hợp phương án
   calibration mà Nam Khánh chốt. Mục tiêu < 25 MB; so metric trước/sau qua snapshot.
   - ✅ Khánh đã chốt (24–25/11): 1 rừng + sigmoid, 17 MB, nén còn 6,6 MB (snapshot §8). Không cần làm thêm.
-- [ ] **Nếu D1 = Iranian:** đổi API và giao diện sang schema Iranian:
+- [x] **Nếu D1 = Iranian:** đổi API và giao diện sang schema Iranian:
   - `api/schemas.py`: 13 trường, có ràng buộc miền giá trị theo `docs/data_dictionary.md` của Quỳnh Anh.
   - Form trong `frontend/index.html` và `frontend/app.js`.
   - Hàm top factors trong `api/predict.py`.
+  - ⚪ Không cần: D1 = IBM.
 
   Hoặc thiết kế API chọn dataset theo `models/metadata.json`. Bắt đầu tuần 2, xong tuần 3.
-- [ ] **Áp dụng chính sách D4 vào API** theo cấu hình Nhật Linh gửi (ngưỡng / top-k / mức rủi ro).
+- [x] **Áp dụng chính sách D4 vào API** theo cấu hình Nhật Linh gửi (ngưỡng / top-k / mức rủi ro).
   Hiện `risk_level` dùng cứng 0.7 và ngưỡng chi phí.
   (Tùy chọn) top factors theo SHAP từng khách, hàm do Nam Khánh cung cấp.
+  - ✅ Xong (04/12): top-k k = 20%, mốc cắt 0,5352 / 0,2458 trong `api/policy.json`; chỉ High là Churn. SHAP từng khách (tùy chọn) chưa làm.
 - [ ] **Review PR** về API, giao diện, CI và tài liệu.
 - [ ] **Khung slide** (mẫu + bố cục 15–20 slide) gửi cả nhóm **trước 06/12**: bài toán → dữ liệu →
   phương pháp → kết quả so sánh → RF & giải thích → ngưỡng/kinh doanh → demo → hạn chế → kết luận.
   Ghi rõ ai làm slide nào (mỗi người 2–3 slide phần của mình).
-  - ⏳ Nháp: `docs/slides/00-khung.md` (18 slide, đã chia người). Còn gửi cả nhóm.
+  - ✅ `docs/slides/00-khung.md` đã vào `main`; Nhật Linh, Thùy Linh đã dùng. Còn báo cả nhóm hạn nội dung 13/12.
 
 ### Tuần 3 (07–13/12) — deploy và viết
 
@@ -86,15 +89,18 @@
   - ✅ Xong (01/12), nhánh `haianh/ci-pin`.
 - [ ] **Chương 1 – Giới thiệu:** bối cảnh churn trong viễn thông, chi phí giữ chân so với tìm khách
   mới, phát biểu bài toán phân loại nhị phân, mục tiêu, phạm vi, đóng góp.
-  - ⏳ Nháp: `docs/report/01-gioi-thieu.md`; còn `[cần trích dẫn]` và `[chờ D1]`.
+  - ⏳ Nháp (04/12): đã ghi IBM là dataset chính; còn `[cần trích dẫn]`.
 - [ ] **Chương 6 – Hệ thống demo:**
   - Sơ đồ kiến trúc: pipeline huấn luyện → model artifact + `metadata.json` → FastAPI → giao diện.
   - Đặc tả API (request/response mẫu), ảnh chụp giao diện, hướng dẫn chạy local/Docker, URL công khai.
+  - ⏳ Nháp: `docs/report/06-he-thong.md` (04/12); chờ URL và ảnh chụp sau deploy.
 - [ ] Làm 2–3 slide phần hệ thống/demo.
+  - ⏳ Nháp: `docs/slides/haianh-he-thong.md` (slide 1, 2, 14, 15, 17, 18); chờ URL demo.
 
 ### Tuần 4 (14–20/12) — ráp sản phẩm cuối và bảo vệ
 
 - [ ] **Mục 7.1 – Kết luận & hướng phát triển.**
+  - ⏳ Nháp: `docs/report/07-1-ket-luan.md` (04/12).
 - [ ] **Ráp báo cáo:** chuyển toàn bộ `docs/report/*.md` sang định dạng nộp (D6); thống nhất văn phong,
   đánh số hình/bảng, tài liệu tham khảo. Sau khi Nam Khánh đối chiếu số liệu (18/12): sửa các chỗ lệch
   còn lại; tick `mustdo.md` và checklist mục 8 trong `PLAN.md`.
@@ -102,9 +108,10 @@
 - [ ] `README.md` cuối cùng (dataset chính, link snapshot, URL demo, cách tái lập) và **demo offline
   dự phòng**: chạy local bằng `uvicorn` hoặc `docker compose up` phòng khi mạng hỏng; quay video demo ngắn.
 - [ ] Review chéo mục 4.3, 5.1, 5.4 (Thùy Linh).
+  - ⏳ Đã review 4.3, 5.1, 5.4 trên nhánh Thùy Linh (04/12); nhận xét: `docs/review/haianh-review-4.3-5.1-5.4.md` (35 điểm, 7 mức Cao).
 - [ ] **`docs/defense_qa.md`:** gom câu trả lời của cả 5 người cho các câu hỏi trong plan (hạn 17/12),
   thống nhất định dạng; tổ chức 2 buổi tổng duyệt.
-  - ⏳ Khung + 6 câu của Hải Anh: `docs/defense_qa.md`.
+  - ⏳ Đã gộp (04/12) Hải Anh, Khánh, Nhật Linh, Thùy Linh; thiếu Quỳnh Anh. Gộp lại lần cuối sau 17/12.
 
 ## Phụ thuộc
 
