@@ -5,12 +5,31 @@
       "LogReg": {
         "C": 5.0
       },
+      "DecisionTree": {
+        "min_samples_split": 10,
+        "min_samples_leaf": 5,
+        "max_depth": 5,
+        "criterion": "gini",
+        "ccp_alpha": 0.0
+      },
       "RandomForest": {
         "n_estimators": 500,
         "min_samples_split": 5,
         "min_samples_leaf": 5,
         "max_features": "log2",
         "max_depth": 10
+      },
+      "KNN": {
+        "weights": "uniform",
+        "n_neighbors": 51,
+        "metric": "manhattan"
+      },
+      "SVM_Linear": {
+        "C": 0.1
+      },
+      "SVM_RBF": {
+        "gamma": 0.001,
+        "C": 5
       }
     },
     "ibm_with_total_charges": {
@@ -29,17 +48,43 @@
       "LogReg": {
         "C": 10.0
       },
+      "DecisionTree": {
+        "min_samples_split": 20,
+        "min_samples_leaf": 10,
+        "max_depth": 15,
+        "criterion": "entropy",
+        "ccp_alpha": 0.0
+      },
       "RandomForest": {
         "n_estimators": 200,
         "min_samples_split": 2,
         "min_samples_leaf": 1,
         "max_features": "log2",
         "max_depth": null
+      },
+      "KNN": {
+        "weights": "distance",
+        "n_neighbors": 11,
+        "metric": "manhattan"
+      },
+      "SVM_Linear": {
+        "C": 50
+      },
+      "SVM_RBF": {
+        "gamma": "scale",
+        "C": 50
       }
     },
     "orange": {
       "LogReg": {
         "C": 0.1
+      },
+      "DecisionTree": {
+        "min_samples_split": 20,
+        "min_samples_leaf": 10,
+        "max_depth": 15,
+        "criterion": "entropy",
+        "ccp_alpha": 0.0
       },
       "RandomForest": {
         "n_estimators": 500,
@@ -47,6 +92,18 @@
         "min_samples_leaf": 2,
         "max_features": "sqrt",
         "max_depth": null
+      },
+      "KNN": {
+        "weights": "distance",
+        "n_neighbors": 51,
+        "metric": "manhattan"
+      },
+      "SVM_Linear": {
+        "C": 0.01
+      },
+      "SVM_RBF": {
+        "gamma": "scale",
+        "C": 1
       }
     }
   },
