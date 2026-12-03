@@ -1,0 +1,9 @@
+{
+  "k": 0.2,
+  "high_cutoff": 0.5351758406619667,
+  "medium_cutoff": 0.24577661618149793,
+  "scenario": "moderate",
+  "offer_cost": 30,
+  "miss_cost": 268.82,
+  "commit": "9c8aa0d (tag v1.0-results; src/ unchanged, uncommitted edits only in api/ and docs/)"
+}

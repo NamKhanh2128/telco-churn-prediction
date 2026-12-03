@@ -61,9 +61,17 @@ def test_high_and_low_risk_customers_are_separated(client):
     assert high.status_code == low.status_code == 200
     high, low = high.json(), low.json()
     assert high["churn_probability"] > low["churn_probability"]
-    assert high["prediction"] == "Churn"
-    assert low["prediction"] == "No Churn"
+    assert (high["risk_level"], high["prediction"]) == ("High", "Churn")
+    assert (low["risk_level"], low["prediction"]) == ("Low", "No Churn")
     assert high["top_factors"] and high["recommendation"]
+
+
+@needs_model
+def test_only_high_risk_is_flagged_churn(client):
+    # D4: label and risk level follow one rule, so no "Low risk" customer is labelled Churn
+    for customer in (HIGH_RISK, LOW_RISK, {**HIGH_RISK, "Contract": "One year", "tenure": 24}):
+        body = client.post("/predict", json=customer).json()
+        assert (body["prediction"] == "Churn") == (body["risk_level"] == "High")
 
 
 @needs_model
