@@ -91,7 +91,7 @@
 
 ### Tuần 4 (14–20/12)
 
-- [ ] Review chéo mục 4.1, 4.2, 5.2 (Nam Khánh).
+- [x] Review chéo mục 4.1, 4.2, 5.2 (Nam Khánh): `docs/review/nhatlinh-review-4.1-4.2-5.2.md`.
 - [ ] Viết câu trả lời phần mình trong `docs/defense_qa.md`. Tham gia 2 buổi tổng duyệt.
 
 ## Phụ thuộc
