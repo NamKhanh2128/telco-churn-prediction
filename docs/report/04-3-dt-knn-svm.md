@@ -1,6 +1,7 @@
-# 4.3 Các mô hình so sánh: Decision Tree, KNN và SVM
+# 4.3. Các mô hình so sánh: Decision Tree, KNN và SVM
 
-> Bản nháp lý thuyết cho mục 4.3 · Phụ trách: Mai Thùy Linh (`thuylinh/model-comparison`).
+> **Tác giả:** Mai Thùy Linh (`thuylinh/model-comparison`).  
+> **Nguồn cấu hình & tham số:** `src/config.py`, `src/compare_datasets.py`, `models/tuned_params.json` tại tag **`v1.0-results`**.
 
 Để đánh giá khách quan hiệu quả của phương pháp chính **Random Forest** (mục 4.2), nghiên cứu đối chiếu với ba họ mô hình kinh điển được đề cập trong đề tài: **Decision Tree (DT)**, **K-Nearest Neighbors (KNN)** và **Support Vector Machine (SVM)** (bao gồm biến thể tuyến tính `SVM_Linear` và phi tuyến `SVM_RBF`), cùng hai mô hình cơ sở (*Dummy* và *Logistic Regression*).
 
@@ -61,11 +62,20 @@ SVM vốn chỉ xuất điểm quyết định (*decision function* — khoảng
 
 ---
 
-## Tóm tắt cấu hình và không gian siêu tham số
+## 4.3.4. Tóm tắt cấu hình và không gian siêu tham số
 
 | Mô hình | Lớp `scikit-learn` | Chuẩn hóa số | Xử lý mất cân bằng | Không gian tìm kiếm (`src/config.py`) |
 |---|---|---|---|---|
-| **DecisionTree** | `DecisionTreeClassifier` | Không | `class_weight="balanced"` | `max_depth`, `min_samples_split`, `min_samples_leaf`, `criterion` |
-| **KNN** | `KNeighborsClassifier` | Có (`StandardScaler`) | Không có tham số `class_weight` | `n_neighbors`, `weights`, `metric` |
-| **SVM_Linear** | `LinearSVC` + Platt (`sigmoid`) | Có (`StandardScaler`) | `class_weight="balanced"` | `C`, `loss` (`hinge`, `squared_hinge`) |
-| **SVM_RBF** | `SVC(kernel="rbf")` + Platt (`sigmoid`) | Có (`StandardScaler`) | `class_weight="balanced"` | `estimator__C`, `estimator__gamma` |
+| **DecisionTree** | `DecisionTreeClassifier` | Không | `class_weight="balanced"` | `max_depth`, `min_samples_split`, `min_samples_leaf`, `criterion`, `ccp_alpha` |
+| **KNN** | `KNeighborsClassifier` | Có (`StandardScaler`) | Không có `class_weight` | `n_neighbors` (3–51), `weights`, `metric` (`euclidean`, `manhattan`) |
+| **SVM_Linear** | `LinearSVC` + Platt (`sigmoid`) | Có (`StandardScaler`) | `class_weight="balanced"` | `C` (0,001–50), `loss` (`hinge`, `squared_hinge`) |
+| **SVM_RBF** | `SVC(kernel="rbf")` + Platt (`sigmoid`) | Có (`StandardScaler`) | `class_weight="balanced"` | `C` (0,1–50), `gamma` (`scale`, 0,001–0,1) |
+
+**Bảng 4.1.** Siêu tham số tối ưu chọn bởi `RandomizedSearchCV` (5-fold CV, tiêu chí AP, tag `v1.0-results`).
+
+| Mô hình | IBM Telco | Orange Telecom | Iranian Churn |
+|---|---|---|---|
+| **DecisionTree** | `criterion=gini`, `max_depth=5`, `min_samples_split=10`, `min_samples_leaf=5`, `ccp_alpha=0,0` | `criterion=entropy`, `max_depth=15`, `min_samples_split=20`, `min_samples_leaf=10`, `ccp_alpha=0,0` | `criterion=entropy`, `max_depth=15`, `min_samples_split=20`, `min_samples_leaf=10`, `ccp_alpha=0,0` |
+| **KNN** | `n_neighbors=51`, `weights=uniform`, `metric=manhattan` | `n_neighbors=51`, `weights=distance`, `metric=manhattan` | `n_neighbors=11`, `weights=distance`, `metric=manhattan` |
+| **SVM_Linear** | `C=0,1` | `C=0,01` | `C=50` |
+| **SVM_RBF** | `C=5`, `gamma=0,001` | `C=1`, `gamma=scale` | `C=50`, `gamma=scale` |

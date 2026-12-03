@@ -1,4 +1,4 @@
-# Slide phần Các mô hình so sánh — Mai Thùy Linh (nội dung nháp)
+# Slide phần Các mô hình so sánh — Mai Thùy Linh
 
 > Nội dung ráp vào khung slide `docs/slides/00-khung.md` (Slide 7 và Slide 9).  
 > Số liệu chính thức từ `reports/results_snapshot.md` tại tag **`v1.0-results`** (§1, §7). Mỗi slide kèm ghi chú thuyết trình (~1 phút).
