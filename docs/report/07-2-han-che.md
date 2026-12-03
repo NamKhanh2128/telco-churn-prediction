@@ -1,7 +1,7 @@
 # 7.2. Hạn chế
 
 > Bản nháp — Nhật Linh. Phần hạn chế về dữ liệu do Quỳnh Anh gửi, ghép vào mục 7.2.1. Số liệu theo
-> `reports/results_snapshot.md` của lượt chạy tại commit `89fa839` (§ = mục trong snapshot).
+> `reports/results_snapshot.md` theo tag `v1.0-results` (lượt chạy tại commit `90dd7dc`; § = mục trong snapshot).
 
 ## 7.2.1. Hạn chế về dữ liệu
 

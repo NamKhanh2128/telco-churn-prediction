@@ -1,9 +1,8 @@
 # Slide phần đánh giá và quyết định — Nhật Linh (nội dung nháp)
 
 > Nội dung để ráp vào `docs/slides/00-khung.md` của Hải Anh (slide 8, 12, 13, 16). Số liệu theo snapshot
-> commit `89fa839` (§ = mục trong snapshot); cập nhật theo tag `v1.0-results`. Slide 13 mới là khung, số
-> điền sau khi chạy `python -m src.policy_analysis` trên bản final. Mỗi slide kèm ghi chú thuyết trình
-> (~1 phút).
+> tag `v1.0-results` (lượt chạy tại commit `90dd7dc`; § = mục trong snapshot). Mỗi slide kèm ghi chú
+> thuyết trình (~1 phút).
 
 ---
 
@@ -48,7 +47,7 @@ nên AP không đổi. Bước này cần thiết vì slide sau chọn ngưỡng
 
 ---
 
-## Slide 13 — Chọn ngưỡng theo chi phí và ngân sách (khung, chờ số final)
+## Slide 13 — Chọn ngưỡng theo chi phí và ngân sách
 
 **Nội dung trên slide**
 - Liên hệ khách khi xác suất × thiệt hại bỏ sót > chi phí ưu đãi
@@ -56,23 +55,25 @@ nên AP không đổi. Bước này cần thiết vì slide sau chọn ngưỡng
 - Có ngân sách cố định: liên hệ k = 20% khách rủi ro nhất; theo chi phí thì nên liên hệ nhiều hơn
 - Khoản tiết kiệm là mô phỏng theo giả định, so với việc không liên hệ ai
 
-**Bảng** (từ `results/policy/cost_sensitivity.csv` và `topk.csv`, tập test, seed 42)
+**Bảng** (từ `results/policy/cost_sensitivity.csv` và `topk.csv`, tập test, seed 42; §10)
 
 | Kịch bản | Tỉ lệ m/c | Ngưỡng | Tỉ lệ liên hệ | Precision | Recall | Khoản tiết kiệm |
 |---|---:|---:|---:|---:|---:|---:|
-| Thận trọng | ≈ 3.6 | … | … | … | … | … |
-| Trung bình | ≈ 8.9 | … | … | … | … | … |
-| Lạc quan | ≈ 44 | … | … | … | … | … |
-| Top-k, k = 20% (Trung bình) | | | … | … | … | … |
+| Thận trọng | ≈ 3.6 | 0.242 | 0.413 | 0.526 | 0.821 | $19,369 |
+| Trung bình | ≈ 9.0 | 0.103 | 0.576 | 0.425 | 0.925 | $51,354 |
+| Lạc quan | ≈ 45 | 0.034 | 0.950 | 0.279 | 1.000 | $230,817 |
+| Top-k, k = 20% (Trung bình) | | | 0.211 | 0.650 | 0.518 | $32,289 |
 
 **Hình:** `figures/policy/cost_by_threshold_ibm.png`
 
 **Ghi chú thuyết trình:** Với chi phí giữ chỗ trong snapshot hiện tại, ngưỡng tối ưu là 0.054: liên hệ
 khoảng 74% khách, recall 0.986 nhưng precision chỉ 0.352 (§1). Nhóm thay chi phí đó bằng mô hình chi phí
 gắn với kinh doanh: mỗi khách được liên hệ tốn chi phí ưu đãi, mỗi khách sắp rời bị bỏ sót tốn tỉ lệ giữ
-chân × giá trị còn lại của khách. Vì không có số liệu thật, nhóm báo cáo ba kịch bản. _(Điền: ngưỡng và
-khoản tiết kiệm từng kịch bản; tỉ lệ liên hệ tối ưu theo chi phí so với ngân sách 20%; độ lệch qua 10
-seed từ `seed_sensitivity.csv`.)_
+chân × giá trị còn lại của khách. Vì không có số liệu thật, nhóm báo cáo ba kịch bản. Kịch bản Trung bình
+(c = $30, r = 0.3, 12 tháng) cho ngưỡng 0.103: liên hệ 57.6% khách, recall 0.925, precision 0.425, tiết
+kiệm mô phỏng $51,354 so với không liên hệ ai (§10). Ở cả ba kịch bản, tỉ lệ liên hệ tối ưu theo chi phí
+(41–95%) đều vượt ngân sách 20%; giữ k = 20% thì tiết kiệm mô phỏng $32,289. Qua 10 seed, ngưỡng kịch bản
+Trung bình là 0.097 ± 0.022 và khoản tiết kiệm $50,467 ± $893 (§10).
 
 ---
 

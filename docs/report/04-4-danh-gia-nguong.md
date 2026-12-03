@@ -1,7 +1,7 @@
 # 4.4. Độ đo đánh giá và chọn ngưỡng quyết định
 
 > Bản nháp — Nhật Linh. Phần phương pháp; kết quả ở mục 5.3. Số liệu lấy từ `reports/results_snapshot.md`
-> của lượt chạy tại commit `89fa839` (§ = mục trong snapshot); cập nhật theo tag `v1.0-results`.
+> theo tag `v1.0-results` (lượt chạy tại commit `90dd7dc`; § = mục trong snapshot).
 > Thuật ngữ theo `GLOSSARY.md`.
 
 Mô hình trả về xác suất rời mạng $p_i$ cho từng khách. Đánh giá có hai câu hỏi tách rời: mô hình **xếp
@@ -19,8 +19,8 @@ $$\text{Accuracy} = \frac{TP + TN}{n}, \quad
 F_1 = \frac{2 \cdot \text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}}.$$
 
 Precision là phần khách được liên hệ thật sự sắp rời; recall là phần khách sắp rời được liên hệ.
-Accuracy không dùng làm độ đo chính: tập test IBM có 26.5% khách rời mạng, nên mô hình Dummy luôn đoán
-"ở lại" đạt accuracy 0.735 mà không tìm được khách rời nào (F1 = 0; §1).
+Accuracy không dùng làm độ đo chính: tập test IBM có 26,5% khách rời mạng, nên mô hình Dummy luôn đoán
+"ở lại" đạt accuracy 0,735 mà không tìm được khách rời nào (F1 = 0; §1).
 
 ## 4.4.2. Độ đo xếp hạng: ROC-AUC và PR-AUC
 
@@ -35,8 +35,8 @@ với $P_j, R_j$ là precision và recall tại ngưỡng thứ $j$.
 Khi dữ liệu mất cân bằng, PR-AUC phản ánh rõ hơn điều nhà mạng quan tâm. ROC-AUC dùng tỉ lệ dương tính
 giả $FP/(FP+TN)$; khi khách ở lại chiếm đa số, nhiều FP vẫn chỉ làm tỉ lệ này tăng ít. PR-AUC dùng
 precision, nên mỗi khách bị liên hệ nhầm đều kéo điểm xuống. Mốc so sánh cũng khác: mô hình ngẫu nhiên
-có ROC-AUC 0.5 bất kể tỉ lệ lớp, còn AP của nó bằng tỉ lệ khách rời (0.265 trên IBM; §1). RF đạt ROC-AUC
-0.851 và AP 0.665 (§1): AP cho thấy còn nhiều chỗ cải thiện mà ROC-AUC che đi.
+có ROC-AUC 0,5 bất kể tỉ lệ lớp, còn AP của nó bằng tỉ lệ khách rời (0,265 trên IBM; §1). RF đạt ROC-AUC
+0,851 và AP 0,665 (§1): AP cho thấy còn nhiều chỗ cải thiện mà ROC-AUC che đi.
 
 ## 4.4.3. Độ đo xác suất: Brier và ECE
 
@@ -47,13 +47,13 @@ $$\text{Brier} = \frac{1}{n}\sum_{i=1}^{n} (p_i - y_i)^2, \qquad
 
 với $B_b$ là nhóm khách có $p_i$ rơi vào khoảng thứ $b$ trong 10 khoảng đều của $[0, 1]$. ECE là độ
 lệch trung bình giữa xác suất dự đoán và tỉ lệ rời thật trong từng nhóm. RF chưa calibrate dự đoán trung
-bình 0.386 trong khi tỉ lệ rời thật là 0.265, ECE 0.121; sau Platt scaling ECE còn 0.029 và AP giữ
-nguyên 0.665 (§8). Calibration đổi giá trị xác suất nhưng giữ thứ hạng, nên mọi bước chọn ngưỡng ở dưới
+bình 0,386 trong khi tỉ lệ rời thật là 0,265, ECE 0,121; sau Platt scaling ECE còn 0,029 và AP giữ
+nguyên 0,665 (§8). Calibration đổi giá trị xác suất nhưng giữ thứ hạng, nên mọi bước chọn ngưỡng ở dưới
 dùng RF đã calibrate.
 
 ## 4.4.4. Chọn ngưỡng theo chi phí
 
-Ngưỡng 0.5 không có ý nghĩa kinh doanh. Nhóm chọn ngưỡng làm nhỏ nhất **chi phí chính sách**. Có hai
+Ngưỡng 0,5 không có ý nghĩa kinh doanh. Nhóm chọn ngưỡng làm nhỏ nhất **chi phí chính sách**. Có hai
 cách tính, cả hai đều có trong `find_cost_optimal_threshold`:
 
 - `classification`: $C = FP \cdot c_{FP} + FN \cdot c_{FN}$. Liên hệ một khách sắp rời không tốn gì.
