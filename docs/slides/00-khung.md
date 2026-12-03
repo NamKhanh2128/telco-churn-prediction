@@ -43,11 +43,11 @@ Quỳnh Anh 2, Thùy Linh 2.
 
 | Người | File | Trạng thái |
 |---|---|---|
-| Hải Anh | `docs/slides/haianh-he-thong.md` | chưa có |
+| Hải Anh | `docs/slides/haianh-he-thong.md` | có nháp (6 slide), chờ URL demo |
 | Quỳnh Anh | `docs/slides/quynhanh-du-lieu.md` | chưa có |
 | Nam Khánh | `docs/slides/namkhanh-random-forest.md` | có nháp cho slide 6, 10, 11 (và 1 slide dự phòng); còn thiếu slide 5 |
-| Thùy Linh | `docs/slides/thuylinh-mo-hinh.md` | chưa có |
-| Nhật Linh | `docs/slides/nhatlinh-danh-gia.md` | chưa có |
+| Thùy Linh | `docs/slides/thuylinh-mo-hinh.md` | có nháp trên nhánh `thuylinh/model-comparison`, chưa merge |
+| Nhật Linh | `docs/slides/nhatlinh-danh-gia.md` | có nháp (slide 8, 12, 13, 16) |
 
 ## Dự phòng cho phần demo
 

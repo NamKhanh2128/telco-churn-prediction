@@ -35,7 +35,13 @@ Các đặc trưng của Iranian khớp với mô tả đề tài: khiếu nại
 
 ## 4. Chi phí FP/FN (đề xuất của Nhật Linh)
 
-> _TODO: chờ Nhật Linh gửi. Hiện đang dùng giá trị giữ chỗ FP = $50, FN = $500, chưa được kiểm chứng về mặt kinh doanh._
+Nhóm tính chi phí theo số khách được liên hệ. Mỗi lần liên hệ tốn chi phí ưu đãi `c`. Mỗi khách sắp rời
+bị bỏ sót tốn `r × CLV`, với `r` là tỉ lệ giữ chân và CLV là cước tháng nhân số tháng còn lại. Ba kịch bản
+có tỉ lệ thiệt hại/ưu đãi là 3.6, 8.9 và 44; mặc định là 8.9 (`c` = $30, `r` = 0.3, 12 tháng). Các con số
+là giả định để phân tích độ nhạy. Xin thầy/cô cho ý kiến: kịch bản mặc định có hợp lý không, và nhóm nên
+dùng chính sách top-k (liên hệ k% khách rủi ro nhất) thay cho ngưỡng tối ưu chi phí trong demo không?
+
+Chi tiết: `docs/de-xuat-d3-d4.md`.
 
 ## 5. Xin thầy/cô chốt
 
