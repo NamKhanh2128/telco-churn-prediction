@@ -1,8 +1,8 @@
 # Câu hỏi bảo vệ — Nhật Linh (đánh giá, ngưỡng và quyết định kinh doanh)
 
 > Câu trả lời ngắn (2–4 câu) để Hải Anh gộp vào `docs/defense_qa.md`. Số liệu lấy từ
-> `reports/results_snapshot.md` của lượt chạy tại commit `89fa839` (§ = mục trong snapshot); sẽ cập nhật
-> theo tag `v1.0-results`. Thuật ngữ theo `GLOSSARY.md`.
+> `reports/results_snapshot.md` theo tag `v1.0-results` (lượt chạy tại commit `90dd7dc`; § = mục trong
+> snapshot). Thuật ngữ theo `GLOSSARY.md`.
 
 **1. Vì sao không dùng Accuracy làm độ đo chính?**
 Tập test IBM chỉ có 26.5% khách rời mạng, nên mô hình luôn đoán "ở lại" đạt accuracy 0.735 mà không tìm
@@ -27,7 +27,9 @@ Ngưỡng 0.054 trong snapshot hiện tại (§2) đến từ chi phí giữ ch�
 chưa được kiểm chứng với kinh doanh. Ở ngưỡng đó mô hình liên hệ khoảng 74% khách (recall 0.986, precision 0.352), gần
 như liên hệ tất cả, nên không thực tế. Với xác suất đã calibrate, liên hệ có lợi khi xác suất × thiệt hại
 bỏ sót > chi phí ưu đãi, nên ngưỡng chỉ phụ thuộc tỉ lệ giữa hai chi phí này. Vì vậy nhóm thay chi phí giữ
-chỗ bằng ba kịch bản giả định, ghi rõ từng giả định (tỉ lệ ≈ 3.6, 8.9, 44), và chính sách top-k theo ngân sách.
+chỗ bằng ba kịch bản giả định, ghi rõ từng giả định (tỉ lệ ≈ 3.6, 9.0, 45), và chính sách top-k theo ngân sách.
+Với kịch bản mặc định (Trung bình), ngưỡng tối ưu là 0.103, vẫn liên hệ 57.6% khách (§10), nên demo dùng
+top-k với ngân sách k = 20%.
 
 **5. Calibration là gì? ECE đo cái gì? Vì sao phải calibrate trước khi tối ưu ngưỡng?**
 Mô hình được calibrate khi trong nhóm khách nó dự đoán 30%, đúng khoảng 30% rời mạng. ECE chia xác suất

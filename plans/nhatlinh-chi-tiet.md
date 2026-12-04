@@ -148,13 +148,13 @@ file của người khác ngoài `GLOSSARY.md`/`docs/adr/` (gốc repo, báo H�
 
 ## PR-C2 — Kết quả cuối (CHỜ tag `v1.0-results`)
 
-- [ ] Phụ thuộc: tag `v1.0-results` (Khánh, 06/12), PR-B đã merge.
-- [ ] `notebooks/04_threshold_business.ipynb`: chỉ đọc CSV/hình của PR-A/B; confusion matrix tại chính
+- [x] Phụ thuộc: tag `v1.0-results` (Khánh, 06/12), PR-B đã merge.
+- [x] `notebooks/04_threshold_business.ipynb`: chỉ đọc CSV/hình của PR-A/B; confusion matrix tại chính
   sách chọn, diễn giải "liên hệ bao nhiêu, giữ được bao nhiêu, tốn bao nhiêu, bỏ sót bao nhiêu"; bảng công bằng.
-- [ ] Mục 5.3 (2–3 trang): độ nhạy chi phí, A4, top-k, seed, công bằng, bảng B5.4; nói rõ savings là mô phỏng.
-- [ ] Cập nhật số trong 4.4, slide 12–13, câu trả lời bảo vệ theo snapshot của tag; gửi Hải Anh số cuối
+- [x] Mục 5.3 (2–3 trang): độ nhạy chi phí, A4, top-k, seed, công bằng, bảng B5.4; nói rõ savings là mô phỏng.
+- [x] Cập nhật số trong 4.4, slide 12–13, câu trả lời bảo vệ theo snapshot của tag; gửi Hải Anh số cuối
   `api_policy.json`.
-- [ ] Kiểm chứng: notebook chạy lại từ đầu không lỗi; mọi số khớp snapshot của tag.
+- [x] Kiểm chứng: notebook chạy lại từ đầu không lỗi; mọi số khớp snapshot của tag.
 
 ## Việc CHỜ người khác (chưa làm)
 
