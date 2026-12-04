@@ -913,15 +913,23 @@ def save_dataset_comparison_plot(table):
         ('rf_f1_policy', 'Policy F1', 'higher is better'),
         ('rf_lift_at_10pct', 'Lift @ top 10%', 'higher is better'),
     ]
+    # Column names of the value table under the plot (at most 10 characters each).
+    footer_names = {
+        'rf_average_precision': 'AP',
+        'rf_roc_auc': 'ROC-AUC',
+        'rf_brier_score': 'Brier',
+        'rf_ece': 'ECE',
+        'rf_f1_policy': 'Policy F1',
+        'rf_lift_at_10pct': 'Lift@10%',
+    }
     labels = table['dataset_label'].astype(str).tolist()
     colors = ['#4C78A8', '#F58518', '#54A24B', '#E45756', '#B07AA1']
     fig, axes = plt.subplots(2, 3, figsize=(15, 8.5))
 
     footer_lines = []
-    header = 'Dataset'.ljust(20)
+    header = 'Dataset'.ljust(30)
     for short_name, _, _ in metric_specs:
-        metric_name = short_name.removeprefix('rf_')[:9]
-        header += f' {metric_name:>10}'
+        header += f' {footer_names[short_name]:>10}'
     footer_lines.append(header)
 
     for ax, (column, title, direction) in zip(axes.ravel(), metric_specs):
@@ -962,7 +970,7 @@ def save_dataset_comparison_plot(table):
         ax.grid(axis='y', alpha=0.25)
 
     for _, row in table.iterrows():
-        line = str(row['dataset_label'])[:20].ljust(20)
+        line = str(row['dataset_label'])[:30].ljust(30)
         for column, _, _ in metric_specs:
             value = row[column]
             text_value = 'n/a' if pd.isna(value) else f'{float(value):.3f}'

@@ -249,6 +249,15 @@ def local_explanations(fitted, X_test, y_test, proba):
     return pd.DataFrame(rows)
 
 
+def _format_value(value):
+    '''Feature value for a bar label: numbers with at most 2 decimals, text unchanged.'''
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return str(value)
+    return f'{number:.2f}'.rstrip('0').rstrip('.')
+
+
 def plot_local(local, dataset_name):
     cases = list(dict.fromkeys(local['case']))
     if not cases:
@@ -257,7 +266,7 @@ def plot_local(local, dataset_name):
     axes = np.atleast_1d(axes)
     for ax, case in zip(axes, cases):
         data = local[local['case'] == case].iloc[::-1]
-        labels = [f'{f} = {v}'[:38] for f, v in zip(data['feature'], data['value'])]
+        labels = [f'{f} = {_format_value(v)}'[:38] for f, v in zip(data['feature'], data['value'])]
         colors = ['#E45756' if c > 0 else '#4C78A8' for c in data['contribution']]
         ax.barh(labels, data['contribution'], color=colors)
         ax.axvline(0, color='#333333', linewidth=0.8)
@@ -265,6 +274,7 @@ def plot_local(local, dataset_name):
         ax.set_title(f'{case}\nRF score (uncalibrated) = {score:.2f}', fontsize=9.5, fontweight='bold')
         ax.set_xlabel('SHAP contribution (red = towards churn)')
         ax.tick_params(axis='y', labelsize=8)
+        ax.locator_params(axis='x', nbins=5)  # fewer x ticks, so the tick labels never touch
         ax.grid(axis='x', alpha=0.25)
     fig.suptitle(f'Local SHAP explanations — {dataset_name}', fontweight='bold')
     fig.tight_layout()
