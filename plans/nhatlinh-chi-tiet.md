@@ -116,14 +116,16 @@ file của người khác ngoài `GLOSSARY.md`/`docs/adr/` (gốc repo, báo H�
   - `fairness.csv` tại chính sách đã chọn, tập test seed 42, theo `SeniorCitizen`, `gender`: số khách,
     tỉ lệ rời, tỉ lệ được liên hệ, precision, recall, cờ "ít mẫu" khi < 50 khách rời. Chỉ báo cáo.
   - `api_policy.json`: `{k, high_cutoff, medium_cutoff, scenario, offer_cost, miss_cost, commit}`.
-- [ ] Kết quả thấy được: Hải Anh chép số từ `api_policy.json` vào API; snapshot §10 có bảng seed và công bằng.
+- [x] Kết quả thấy được: Hải Anh chép số từ `api_policy.json` vào API; snapshot §10 có bảng seed và công bằng.
+  - ✅ Xong: API đọc `models/policy.json` (số chép từ `results/policy/api_policy.json` của lần chạy final);
+    §10 của `reports/results_snapshot.md` (tag `v1.0-results`) có bảng seed và bảng công bằng.
 - [x] Unit: (5) bảng công bằng có một dòng mỗi nhóm, tổng số khách = n; (6) `api_policy.json` có
   `high_cutoff ≥ medium_cutoff` và `k` ∈ {5, 10, 20, 30}.
 - [ ] Live (cần S0): `python -m src.reproduce --quick` báo `completed` và snapshot quick có mục §10 của
   policy; gửi PR trước 05/12, nhắn Khánh nối vào bản chạy final.
 - [ ] Perf: bản đầy đủ (10 seed) ≤ 12 × baseline + 2 phút; vượt thì báo Khánh vì cộng vào ~40 phút của
   `reproduce`.
-- [ ] Bàn giao D4 cho Hải Anh (hạn 04/12): gửi định dạng `api_policy.json` + số tạm k = 20%; số cuối sau tag.
+- [x] Bàn giao D4 cho Hải Anh (hạn 04/12): gửi định dạng `api_policy.json` + số tạm k = 20%; số cuối sau tag.
 
 ## PR-C1 — Bài viết không cần số cuối (làm song song)
 
@@ -156,15 +158,15 @@ file của người khác ngoài `GLOSSARY.md`/`docs/adr/` (gốc repo, báo H�
   `api_policy.json`.
 - [x] Kiểm chứng: notebook chạy lại từ đầu không lỗi; mọi số khớp snapshot của tag.
 
-## Việc CHỜ người khác (chưa làm)
+## Việc CHỜ người khác
 
 | Việc | Chờ ai | Khi có thì làm |
 |---|---|---|
 | PR-D `COST_*` | Thùy Linh (D3) | PR-D |
 | Chạy Iranian, công bằng theo `Age Group` | Thùy Linh (D1 = Iranian) | Thêm `--dataset iranian` vào PR-B/C2 |
-| Phần hạn chế về dữ liệu trong 7.2 | Quỳnh Anh | Ghép vào 7.2 |
-| Số cuối cho 5.3, slide 13, `api_policy.json` | Khánh (tag 06/12) | PR-C2 |
-| Review chéo 4.1, 4.2, 5.2 | Tuần 4, sau tag | Đọc nháp của Khánh, gửi góp ý |
+| Phần hạn chế về dữ liệu trong 7.2 | Quỳnh Anh | Ghép vào 7.2. Mục 7.2.1 (Dữ liệu) đã có trong bản cuối 05/12; Quỳnh Anh đọc lại, bổ sung nếu thiếu |
+| Số cuối cho 5.3, slide 13, `api_policy.json` | Khánh (tag 06/12) | PR-C2. ✅ Xong: tag `v1.0-results` (03/12), PR-C2 đã merge (#8) |
+| Review chéo 4.1, 4.2, 5.2 | Tuần 4, sau tag | Đọc nháp của Khánh, gửi góp ý. ✅ Xong (04/12): `docs/review/nhatlinh-review-4.1-4.2-5.2.md` |
 | 2 buổi tổng duyệt | Hải Anh tổ chức | Tham gia |
 
 ## Chưa kiểm chứng

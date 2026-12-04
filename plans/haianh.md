@@ -67,6 +67,9 @@
   Hiện `risk_level` dùng cứng 0.7 và ngưỡng chi phí.
   (Tùy chọn) top factors theo SHAP từng khách, hàm do Nam Khánh cung cấp.
   - ✅ Xong (04/12): top-k k = 20%, mốc cắt 0,5352 / 0,2458 trong `api/policy.json`; chỉ High là Churn. SHAP từng khách (tùy chọn) chưa làm.
+  - ✅ Cập nhật (05/12): API đọc chính sách từ `models/policy.json` (`api/policy.json` đã bỏ), ba mức
+    Cao / Trung bình / Thấp với hành động "Nên liên hệ" / "Theo dõi" / "Không cần liên hệ"; chỉ mức Cao
+    có `contact = true`. Khách mẫu dùng chung ở `api/samples.py` (nút "Khách mẫu", `/?sample=high|low`).
 - [ ] **Review PR** về API, giao diện, CI và tài liệu.
 - [ ] **Khung slide** (mẫu + bố cục 15–20 slide) gửi cả nhóm **trước 06/12**: bài toán → dữ liệu →
   phương pháp → kết quả so sánh → RF & giải thích → ngưỡng/kinh doanh → demo → hạn chế → kết luận.
@@ -87,28 +90,38 @@
 - [x] **`tests/test_api.py`** dùng `fastapi.testclient.TestClient`: `/health` 200; `/predict` 200 với
   1 khách rủi ro cao và 1 khách rủi ro thấp; 422 khi thiếu trường bắt buộc. Skip nếu chưa có model.
   - ✅ Xong (01/12), nhánh `haianh/ci-pin`.
-- [ ] **Chương 1 – Giới thiệu:** bối cảnh churn trong viễn thông, chi phí giữ chân so với tìm khách
+- [x] **Chương 1 – Giới thiệu:** bối cảnh churn trong viễn thông, chi phí giữ chân so với tìm khách
   mới, phát biểu bài toán phân loại nhị phân, mục tiêu, phạm vi, đóng góp.
   - ⏳ Nháp (04/12): đã ghi IBM là dataset chính; còn `[cần trích dẫn]`.
-- [ ] **Chương 6 – Hệ thống demo:**
+  - ✅ Bản cuối (05/12): `docs/report/01-gioi-thieu.md`, đã đủ trích dẫn.
+- [x] **Chương 6 – Hệ thống demo:**
   - Sơ đồ kiến trúc: pipeline huấn luyện → model artifact + `metadata.json` → FastAPI → giao diện.
   - Đặc tả API (request/response mẫu), ảnh chụp giao diện, hướng dẫn chạy local/Docker, URL công khai.
   - ⏳ Nháp: `docs/report/06-he-thong.md` (04/12); chờ URL và ảnh chụp sau deploy.
+  - ✅ Bản cuối (05/12): `docs/report/06-he-thong.md` có sơ đồ kiến trúc (Hình 6.1), đặc tả API, ảnh
+    chụp giao diện chạy local (`figures/demo/`), hướng dẫn chạy local/Docker. Chương ghi rõ chưa có URL
+    công khai vì chưa deploy (D5); thêm URL khi deploy xong.
 - [ ] Làm 2–3 slide phần hệ thống/demo.
   - ⏳ Nháp: `docs/slides/haianh-he-thong.md` (slide 1, 2, 14, 15, 17, 18); chờ URL demo.
 
 ### Tuần 4 (14–20/12) — ráp sản phẩm cuối và bảo vệ
 
-- [ ] **Mục 7.1 – Kết luận & hướng phát triển.**
+- [x] **Mục 7.1 – Kết luận & hướng phát triển.**
   - ⏳ Nháp: `docs/report/07-1-ket-luan.md` (04/12).
-- [ ] **Ráp báo cáo:** chuyển toàn bộ `docs/report/*.md` sang định dạng nộp (D6); thống nhất văn phong,
+  - ✅ Bản cuối (05/12): `docs/report/07-1-ket-luan.md`.
+- [x] **Ráp báo cáo:** chuyển toàn bộ `docs/report/*.md` sang định dạng nộp (D6); thống nhất văn phong,
   đánh số hình/bảng, tài liệu tham khảo. Sau khi Nam Khánh đối chiếu số liệu (18/12): sửa các chỗ lệch
   còn lại; tick `mustdo.md` và checklist mục 8 trong `PLAN.md`.
+  - ✅ Xong (05/12): `python docs/report/build_report.py --pdf` → `docs/bao-cao/Bao_cao_cuoi_ki_Nhom3_IT3190.docx`
+    và `.pdf`, 145 trang (`--pdf` cần Microsoft Word), trích dẫn IEEE từ `references.bib` + `ieee.csl`. Đã sửa các chỗ
+    lệch sau đối chiếu số liệu (05/12); sửa chương thì chạy lại script.
 - [ ] **Ghép slide** của cả nhóm, cập nhật số theo snapshot tag `v1.0-results`, thống nhất định dạng.
 - [ ] `README.md` cuối cùng (dataset chính, link snapshot, URL demo, cách tái lập) và **demo offline
   dự phòng**: chạy local bằng `uvicorn` hoặc `docker compose up` phòng khi mạng hỏng; quay video demo ngắn.
-- [ ] Review chéo mục 4.3, 5.1, 5.4 (Thùy Linh).
-  - ⏳ Đã review 4.3, 5.1, 5.4 trên nhánh Thùy Linh (04/12); nhận xét: `docs/review/haianh-review-4.3-5.1-5.4.md` (35 điểm, 7 mức Cao).
+  - ⏳ `README.md` viết lại (05/12): dataset chính, bảng kết quả từ snapshot tag `v1.0-results`, cách tái
+    lập, chạy demo local/Docker, ráp báo cáo. Còn URL demo (sau deploy) và video demo.
+- [x] Review chéo mục 4.3, 5.1, 5.4 (Thùy Linh).
+  - ✅ Đã review 4.3, 5.1, 5.4 trên nhánh Thùy Linh (04/12); nhận xét: `docs/review/haianh-review-4.3-5.1-5.4.md` (35 điểm, 7 mức Cao), đã merge vào `main` (04/12).
 - [ ] **`docs/defense_qa.md`:** gom câu trả lời của cả 5 người cho các câu hỏi trong plan (hạn 17/12),
   thống nhất định dạng; tổ chức 2 buổi tổng duyệt.
   - ⏳ Đã gộp (04/12) Hải Anh, Khánh, Nhật Linh, Thùy Linh; thiếu Quỳnh Anh. Gộp lại lần cuối sau 17/12.

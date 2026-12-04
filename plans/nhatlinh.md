@@ -19,6 +19,8 @@
 - Chi phí **giả định** FP = $50, FN = $500 → ngưỡng tối ưu trên IBM ≈ 0.06 (recall ≈ 0.98,
   precision ≈ 0.36). Hệ quả: demo gắn nhãn "Churn" cho cả khách hợp đồng 2 năm, xác suất 8.5%.
   **Đây là vấn đề lớn nhất về mặt thuyết phục của demo.**
+- Cập nhật 05/12: demo dùng chính sách top-k D4 (`models/policy.json`); khách hợp đồng hai năm dùng
+  60 tháng trong kiểm thử API có p = 0,098, ở mức Thấp, không cần liên hệ (chương 6).
 
 ## Đọc trước
 
@@ -32,53 +34,61 @@
 
 ### Tuần 1 (24–29/11) — đề xuất chi phí, bắt đầu phân tích ngưỡng
 
-- [ ] **Đề xuất cho D3** (gửi Hải Anh **trước 27/11**). Bảng giả định chi phí có căn cứ:
+- [x] **Đề xuất cho D3** (gửi Hải Anh **trước 27/11**). Bảng giả định chi phí có căn cứ:
   - Chi phí một ưu đãi giữ chân cho mỗi khách được liên hệ.
   - Giá trị mất đi khi mất một khách ≈ `MonthlyCharges` × số tháng kỳ vọng còn lại.
   - Tỉ lệ thành công của chiến dịch giữ chân (nếu có).
 
   Đưa ra 2–3 kịch bản (thận trọng / trung bình / lạc quan), nói rõ dùng `classification` hay
   `action` cost và vì sao.
-- [ ] **Đề xuất cho D4** — chính sách cho demo, phối hợp với Hải Anh (người làm API). Các phương án:
+- [x] **Đề xuất cho D4** — chính sách cho demo, phối hợp với Hải Anh (người làm API). Các phương án:
   - (a) ngưỡng tối ưu theo chi phí thật;
   - (b) **top-k theo ngân sách**: chỉ liên hệ 10–20% khách rủi ro nhất, dựa trên lift@k;
   - (c) 3 mức rủi ro theo quantile xác suất.
 
   So sánh ưu/nhược và chọn 1 phương án để API dùng.
-- [ ] **Viết nháp mục 4.4 – Độ đo & ngưỡng** (đọc hiểu code đánh giá trước; chạy `python -m src.train`
+  - ✅ Xong (01/12): `docs/de-xuat-d3-d4.md` (D3: cách tính `action`, ba kịch bản; D4: top-k, k = 20%,
+    hai mốc cắt chọn trên validation); D3 và D4 chốt ở `PLAN.md` mục 3.
+- [x] **Viết nháp mục 4.4 – Độ đo & ngưỡng** (đọc hiểu code đánh giá trước; chạy `python -m src.train`
   và xem các hình trong `figures/`). Phần này không phụ thuộc kết quả, nên viết sớm:
   - Định nghĩa và công thức: Accuracy, Precision, Recall, F1, ROC-AUC, PR-AUC, Brier, ECE, lift@k.
   - Vì sao PR-AUC phù hợp hơn ROC-AUC khi dữ liệu mất cân bằng.
   - Công thức chi phí `classification` và `action`.
-- [ ] **`src/policy_analysis.py` — phần 1** (chạy bằng `python -m src.policy_analysis`, ghi
+  - ✅ Bản cuối (05/12): `docs/report/04-4-danh-gia-nguong.md`.
+- [x] **`src/policy_analysis.py` — phần 1** (chạy bằng `python -m src.policy_analysis`, ghi
   `results/policy/*.csv` và `figures/policy/`), trên model RF đã calibrate:
   - Độ nhạy theo tỉ lệ chi phí FN/FP ∈ {2, 3, 5, 10, 20}: ngưỡng tối ưu chọn trên validation;
     precision, recall, chi phí, savings trên test.
   - **A4:** RF @ ngưỡng 0.5 vs @ ngưỡng tối ưu (có sẵn 2 dòng `RF_Calibrated@…` trong snapshot §1 để đối chiếu).
-- [ ] **`src/policy_analysis.py` — phần 2:** chính sách top-k (k = 5%, 10%, 20%, 30%): precision@k,
+- [x] **`src/policy_analysis.py` — phần 2:** chính sách top-k (k = 5%, 10%, 20%, 30%): precision@k,
   recall@k, lift@k, chi phí; so sánh với chính sách theo ngưỡng ở phần 1.
+  - ✅ Xong phần 1 và 2: `src/policy_analysis.py`, kết quả ở snapshot §10.
 
 ### Tuần 2 (30/11–06/12) — hoàn thiện phân tích
 
 - [ ] **Sau khi D3 chốt:** gửi PR nhỏ cập nhật `COST_FP`, `COST_FN`, `COST_ACTION` trong
   `src/config.py` (**trước 04/12**), rồi báo Nam Khánh (chạy final).
-- [ ] **`src/policy_analysis.py` — phần 3:** độ nhạy theo seed (10 seed chia dữ liệu: mean ± std của
+- [x] **`src/policy_analysis.py` — phần 3:** độ nhạy theo seed (10 seed chia dữ liệu: mean ± std của
   ngưỡng và savings) và kết quả tại chi phí đã chốt. Viết test trong `tests/test_policy.py`; gửi PR
   **trước 05/12** để Nam Khánh nối vào `src/reproduce.py` trước tag `v1.0-results`.
-- [ ] **Notebook `notebooks/04_threshold_business.ipynb`:**
+  - ✅ Xong: độ nhạy theo seed, `tests/test_policy.py`; `src.policy_analysis` chạy trong `src.reproduce`.
+- [x] **Notebook `notebooks/04_threshold_business.ipynb`:**
   - Confusion matrix tại chính sách đã chọn, diễn giải theo kinh doanh: liên hệ bao nhiêu khách, giữ
     được bao nhiêu khách sắp rời, tốn bao nhiêu, bỏ sót bao nhiêu.
   - **Kiểm tra công bằng theo nhóm khách hàng:** recall/precision theo `SeniorCitizen`, `gender` (IBM)
     hoặc `Age Group` (Iranian), tính từ dự đoán trên tập test.
-- [ ] **Bàn giao chính sách D4 cho Hải Anh** dưới dạng cấu hình cụ thể (ngưỡng quyết định, cách tính
+  - ✅ Xong (04/12, commit `c5316a8`): `notebooks/04_threshold_business.ipynb`.
+- [x] **Bàn giao chính sách D4 cho Hải Anh** dưới dạng cấu hình cụ thể (ngưỡng quyết định, cách tính
   3 mức rủi ro) để đưa vào API (**trước 04/12**).
+  - ✅ Xong: `models/policy.json` (top-k, k = 20%, mốc cắt 0,5352 và 0,2458); API đọc file này (chương 6).
 
 ### Tuần 3 (07–13/12) — viết
 
-- [ ] **Mục 5.3 – Ngưỡng & kinh doanh:** kết quả phân tích ngưỡng, A4, top-k, công bằng; phần
+- [x] **Mục 5.3 – Ngưỡng & kinh doanh:** kết quả phân tích ngưỡng, A4, top-k, công bằng; phần
   calibration dùng reliability diagram của Nam Khánh. Nói rõ savings là **mô phỏng dựa trên giả định**,
   không phải lợi nhuận thực tế.
-- [ ] **Mục 7.2 – Hạn chế:**
+  - ✅ Bản cuối (05/12): `docs/report/05-3-nguong-chi-phi.md`.
+- [x] **Mục 7.2 – Hạn chế:**
   - Không có dữ liệu can thiệp nên không biết ưu đãi có thực sự giữ chân được khách hay không.
   - Tương quan không phải nhân quả (kể cả SHAP).
   - Dữ liệu trôi theo thời gian (concept drift).
@@ -87,7 +97,9 @@
   - Dữ liệu công khai, cũ, không có timestamp.
 
   Quỳnh Anh gửi phần hạn chế về dữ liệu.
-- [ ] Hoàn thiện mục 4.4. Làm 2–3 slide phần ngưỡng/kinh doanh và hạn chế theo khung của Hải Anh.
+  - ✅ Bản cuối (05/12): `docs/report/07-2-han-che.md`.
+- [x] Hoàn thiện mục 4.4: bản cuối `docs/report/04-4-danh-gia-nguong.md` (05/12).
+- [ ] Làm 2–3 slide phần ngưỡng/kinh doanh và hạn chế theo khung của Hải Anh.
 
 ### Tuần 4 (14–20/12)
 

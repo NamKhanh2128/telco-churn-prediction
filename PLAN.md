@@ -5,7 +5,7 @@
 > khiếu nại, gói cước). **Random Forest là phương pháp chính**, so sánh với **Decision Tree, KNN
 > và SVM**. Đánh giá bằng **Accuracy, Precision, Recall, F1-score**.
 >
-> Cập nhật: 25/11/2026 · Nhóm trưởng, điều phối: Nguyễn Đức Nam Khánh (kiêm mô hình chính & thí nghiệm)
+> Cập nhật: 05/12/2026 · Nhóm trưởng, điều phối: Nguyễn Đức Nam Khánh (kiêm mô hình chính & thí nghiệm)
 
 ---
 
@@ -15,7 +15,7 @@
 và tự trình bày phần đó khi bảo vệ.
 
 Mỗi người làm **chỉ trên branch của mình**, mở Pull Request (PR) vào `main` khi xong từng phần.
-Plan chi tiết của từng người nằm ở file `plans/<tên>.md` **trên branch của người đó**.
+Plan chi tiết của từng người nằm ở file `plans/<tên>.md`; cả 5 plan đã có trên `main`.
 
 | Thành viên | Vai trò | Branch | Plan chi tiết |
 |---|---|---|---|
@@ -25,37 +25,79 @@ Plan chi tiết của từng người nằm ở file `plans/<tên>.md` **trên b
 | **Mai Thùy Linh** | Các mô hình so sánh DT/KNN/SVM: siêu tham số, kiểm thử, phân tích và trình bày kết quả; xin ý kiến giảng viên (D1–D6) | `thuylinh/model-comparison` | `plans/thuylinh.md` |
 | **Nguyễn Nhật Linh** | Đánh giá & kinh doanh: code phân tích ngưỡng/chi phí, chính sách quyết định, kiểm tra công bằng | `nhatlinh/evaluation-business` | `plans/nhatlinh.md` |
 
-Xem plan của mình: `git checkout <branch>` rồi mở `plans/<tên>.md`, hoặc chọn branch trên GitHub.
+Xem plan của mình: mở `plans/<tên>.md` trên `main` (Nhật Linh có thêm `plans/nhatlinh-chi-tiet.md`).
 
 ---
 
-## 2. Hiện trạng (đã có trên `main`)
+## 2. Hiện trạng (05/12/2026)
 
-- Pipeline leak-free: feature engineering, imputation, scaling nằm **trong** pipeline (`src/preprocessing.py`).
-- Chia dữ liệu **70/15/15** (train/validation/test). Ngưỡng chỉ được chọn trên validation.
-- IBM Telco: 7 mô hình (Dummy, LogReg, DecisionTree, RandomForest, KNN, SVM_Linear, SVM_RBF) +
-  RF đã calibrate (Platt), có tuning (`python -m src.train --tune --with-shap`).
-- Benchmark 3 dataset độc lập: IBM Telco, Orange Telecom, Iranian Churn (`src/compare_datasets.py`) —
-  hiện mới so **RF với LogReg**.
-- Audit Iranian: 300 dòng trùng hoàn toàn, 14 nhóm trùng đặc trưng nhưng khác nhãn → dùng
-  **group-aware split**; độ ổn định 10 seed (`src/iranian_audit.py`).
-- Ablation A1 (giữ/bỏ `TotalCharges`), SHAP, FastAPI + frontend, Dockerfile.
-- **Một lệnh chạy lại toàn bộ:** `python -m src.reproduce` → sinh
-  [`reports/results_snapshot.md`](reports/results_snapshot.md). **Mọi con số trong báo cáo lấy từ file này.**
-- 20 unit test (`python -m pytest -q`).
+Bốn branch đã merge vào `main` ngày 04/12: PR #7 (kết quả D1–D6), PR #8 (Nhật Linh), branch của
+Thùy Linh và branch của Hải Anh. Số liệu đã đóng băng ở tag **`v1.0-results`**; "§N" dưới đây là
+mục N của [`reports/results_snapshot.md`](reports/results_snapshot.md).
 
-### Phát hiện quan trọng định hướng công việc
+- **Dữ liệu (D1).** IBM Telco là dataset chính (7.043 khách, tỉ lệ rời bỏ 26,5%). Orange Telecom
+  (3.333 dòng, 14,5%) và Iranian Churn (3.150 dòng, 15,7%) là benchmark phụ, chạy độc lập (§3).
+  `python -m src.download_data` tải Iranian, Orange và kiểm tra SHA-256 cả 3 file (IBM tải tay từ
+  Kaggle). EDA: `notebooks/01a–01c`; từ điển dữ liệu: `docs/data_dictionary.md`; nguồn gốc, giấy
+  phép và audit dữ liệu: chương 3.
+- **Giao thức (D2).** Chia 70/15/15 phân tầng (IBM, seed 42: 4.929 / 1.057 / 1.057); Iranian chia
+  theo nhóm dòng trùng đặc trưng (group-aware); tinh chỉnh bằng CV 5 fold theo AP; ngưỡng và mốc cắt
+  chỉ chọn trên validation. Feature engineering, imputation và scaling nằm **trong** pipeline
+  (`src/preprocessing.py`).
+- **Mô hình.** 7 mô hình (Dummy, LogReg, DecisionTree, RandomForest, KNN, SVM_Linear, SVM_RBF); mọi
+  mô hình trừ Dummy có tinh chỉnh trên cả 3 dataset (`src/compare_datasets.py`, §5); tham số tốt nhất ở
+  `models/tuned_params.json`. Model triển khai: RF đã tinh chỉnh + Platt (sigmoid, cv=5,
+  `ensemble=False`), 16,9 MB, nén còn 6,6 MB (§8).
+- **Thí nghiệm.** Độ ổn định 10 lần chia × 6 mô hình × 3 dataset, kiểm định t có hiệu chỉnh
+  Nadeau–Bengio và hiệu chỉnh Holm (§7); ablation A1 (§3), A2–A3 (§6), A4 (§10); calibration (§8);
+  OOB, CV, test và 3 cách đo độ quan trọng đặc trưng (§9); chi phí, top-k, độ nhạy theo tỉ lệ chi phí
+  và theo seed, kiểm tra công bằng (`src/policy_analysis.py`, §10).
+- **Số liệu.** `python -m src.reproduce` (chế độ final) chạy trên commit `90dd7dc` với cây sạch, xong
+  ngày 02/12; snapshot, tham số và hình được commit ở `9c8aa0d` và gắn tag `v1.0-results`. **Mọi con
+  số trong báo cáo lấy từ snapshot của tag này.**
+- **Demo.** FastAPI + giao diện web (`api/`, `frontend/`) áp chính sách D4 đọc từ
+  `models/policy.json`: mức Cao (p ≥ 0,5352) "Nên liên hệ", là mức duy nhất có `contact = true`;
+  Trung bình (0,2458 ≤ p < 0,5352) "Theo dõi"; Thấp "Không cần liên hệ". Khách mẫu:
+  `/?sample=high`, `/?sample=low` (`api/samples.py`). Chạy local bằng `uvicorn` hoặc
+  `docker compose up --build`. **Chưa deploy** lên Hugging Face Spaces (D5), chưa có URL công khai.
+- **Kiểm thử.** 123 test (`python -m pytest -q`); test cần CSV hoặc model tự skip khi thiếu file;
+  CI chạy test cho mọi PR (`.github/workflows/ci.yml`).
+- **Báo cáo (D6).** Bản cuối chương 1–7, tóm tắt và danh mục viết tắt nằm trong `docs/report/`
+  (chương 6 có ảnh chụp giao diện chạy cục bộ, Hình 6.2 và 6.3). `python docs/report/build_report.py` ráp thành
+  `docs/bao-cao/Bao_cao_cuoi_ki_Nhom3_IT3190.docx` (thêm `--pdf` để xuất `.pdf`; bản 05/12 dài 145 trang), trích dẫn IEEE
+  từ `references.bib` + `ieee.csl`. Review chéo trong `docs/review/`: 4.3, 5.1, 5.4 (Hải Anh);
+  4.1, 4.2, 5.2 (Nhật Linh); 4.4, 5.3, 7.2 (Nam Khánh).
+- **Còn mở:** deploy công khai; ghép slide và kiểm lại số trên bản slide cuối; tái lập trên máy sạch với tag;
+  review chéo chương 1–3, 6, 7.1;
+  câu trả lời bảo vệ của Quỳnh Anh; 2 buổi tổng duyệt (mục 8 và `mustdo.md`).
 
-1. **Trên IBM, RF không thắng rõ ràng**: LogReg/SVM tuyến tính ngang hoặc nhỉnh hơn về ROC-AUC/AP
-   (snapshot §1). RF vượt trội rõ trên **Orange** và **Iranian** (snapshot §3). Báo cáo phải trình
-   bày trung thực điều này và lập luận cho RF dựa trên dữ liệu có biến định lượng/phi tuyến.
-2. **Iranian là dataset duy nhất có đúng các đặc trưng đề tài nêu** (khiếu nại `Complains`, tần suất
-   sử dụng `Frequency of use`, thời gian đăng ký `Subscription Length`, mức phí `Charge Amount`,
-   gói cước `Tariff Plan`) → cần hỏi giảng viên có chọn Iranian làm dataset chính không (D1).
-3. **Chi phí FP = $50, FN = $500 chỉ là giả định** → ngưỡng tối ưu trên IBM ≈ 0.06, demo gắn nhãn
-   "Churn" cả khách hàng hợp đồng 2 năm, xác suất 8.5%. Phải chốt chi phí/chính sách (D3, D4).
-4. **Chưa có:** notebook EDA, so sánh DT/KNN/SVM trên cả 3 dataset, ablation A2–A4, phân tích độ
-   nhạy ngưỡng, báo cáo, slide, link deploy công khai.
+### Phát hiện quan trọng (kết quả tại tag `v1.0-results`)
+
+1. **Trên IBM, RF không thắng rõ ràng.** Qua 10 lần chia, AP của RF là 0,666 ± 0,020, của LogReg
+   0,668 ± 0,015 và của SVM_Linear 0,667 ± 0,016; ROC-AUC của RF 0,845, của LogReg 0,846. Khác biệt
+   với LogReg, SVM_Linear và SVM_RBF không có ý nghĩa (p Holm ≥ 0,73). RF hơn có ý nghĩa
+   DecisionTree (AP 0,613; p Holm < 0,001) và KNN (AP 0,636; p Holm 0,002) (§7). Báo cáo trình bày
+   thẳng điều này (mục 5.1, 5.2).
+2. **RF dẫn đầu trên Orange và thuộc nhóm đầu trên Iranian.** Trên Orange, AP của RF là
+   0,835 ± 0,047, cao nhất, hơn có ý nghĩa DecisionTree (0,760; p Holm 0,015) và SVM_RBF (0,750;
+   p Holm 0,011). Trên Iranian, RF đạt 0,912 ± 0,021, không khác có ý nghĩa KNN (0,927 ± 0,017;
+   p Holm 0,244) và SVM_RBF (0,913 ± 0,036; p Holm 0,975), có ROC-AUC cao nhất (0,985 ± 0,003) và hơn
+   có ý nghĩa DecisionTree, LogReg, SVM_Linear (p Holm < 0,01) (§7, mục 5.4). Lập luận cho RF dựa
+   trên các dataset có nhiều biến định lượng này.
+3. **Iranian là dataset duy nhất có đúng các đặc trưng đề tài nêu** (khiếu nại `Complains`, tần suất
+   sử dụng `Frequency of use`, thời gian đăng ký `Subscription Length`, mức phí `Charge Amount`, gói
+   cước `Tariff Plan`). D1 chọn IBM làm dataset chính; Iranian là benchmark phụ với hai rủi ro đã ghi
+   trong báo cáo (mục 3.5, 7.2): 300 dòng trùng hoàn toàn và 14 nhóm trùng đặc trưng nhưng khác nhãn;
+   `Complains`, `Status` có thể chưa có tại thời điểm dự đoán (chưa xác nhận được với chủ dữ liệu).
+   Chia group-aware cho AP của RF 0,910 ± 0,022 qua 10 seed, so với 0,890 ± 0,034 khi chia theo dòng
+   (§4); `Status` và `Complains` đứng đầu theo SHAP (§9).
+4. **Chi phí FP = $50, FN = $500 chỉ là giả định** và cho ngưỡng 0,054 trên IBM: recall 0,986 nhưng
+   precision 0,352 (§1, §2). D3 thay bằng action cost, kịch bản moderate (c = $30, thiệt hại bỏ sót
+   m = $268,82); ngưỡng tối ưu khi đó là 0,103 và vẫn phải liên hệ 57,6% khách (§10). D4 chọn top-k
+   20% (mốc cắt 0,5352 chọn trên validation): trên test liên hệ 21,1% khách, precision 0,650,
+   recall 0,518, lift 2,455; tiết kiệm $32.289 so với không liên hệ ai, ít hơn $51.354 của ngưỡng tối
+   ưu nhưng giữ đúng ngân sách liên hệ (§10, mục 5.3). Demo không còn liên hệ khách hợp đồng 2 năm,
+   tenure 60 tháng (`tests/test_api.py`).
 
 ---
 
@@ -226,7 +268,7 @@ git push
 - Secret: `.env`, token, mật khẩu, file credential.
 - **Artifact dùng chung do pipeline sinh ra:** `reports/results_snapshot.md`, `models/config.json`,
   `models/metadata.json`, `figures/dataset_runs/*.png` — chỉ Nam Khánh commit sau lần chạy final
-  trên `main`. `--quick` không đụng tới snapshot (ghi vào `results/results_snapshot_quick.md`),
+  trên `main`. `--quick` không đụng tới snapshot (ghi vào `results/quick/results/results_snapshot_quick.md`),
   nhưng mọi lần chạy `src.train`/`src.compare_datasets` vẫn ghi đè 3 file còn lại. Trước khi commit,
   khôi phục chúng:
 
@@ -239,14 +281,26 @@ git push
 ## 8. Checklist nghiệm thu cuối (Definition of Done)
 
 - [x] D1–D6 đã chốt và ghi trong mục 3.
-- [ ] Bảng so sánh RF vs DT vs KNN vs SVM (Accuracy, Precision, Recall, F1 + ROC-AUC/PR-AUC) trên dataset chính, có mean ± std qua nhiều seed.
-- [ ] Ablation A1 (TotalCharges), A2 (SMOTE vs class_weight), A3 (scale), A4 (ngưỡng 0.5 vs tối ưu).
-- [ ] Phân tích ngưỡng với chi phí đã duyệt + độ nhạy theo tỉ lệ chi phí và seed.
-- [ ] EDA, data dictionary, nguồn gốc/license/citation của cả 3 dataset.
+- [x] Bảng so sánh RF vs DT vs KNN vs SVM (Accuracy, Precision, Recall, F1 + ROC-AUC/PR-AUC) trên dataset chính, có mean ± std qua nhiều seed.
+  → Mục 5.1 (Bảng 5.1–5.3); snapshot §1 (tập test) và §7 (10 lần chia, kiểm định có hiệu chỉnh Holm).
+- [x] Ablation A1 (TotalCharges), A2 (SMOTE vs class_weight), A3 (scale), A4 (ngưỡng 0.5 vs tối ưu).
+  → A1–A3: mục 5.2.6, snapshot §3 và §6; A4: mục 5.3, snapshot §10.
+- [x] Phân tích ngưỡng với chi phí đã duyệt + độ nhạy theo tỉ lệ chi phí và seed.
+  → Mục 5.3; snapshot §10 (3 kịch bản của D3, tỉ lệ m/c từ 2 đến 20, 10 seed).
+- [x] EDA, data dictionary, nguồn gốc/license/citation của cả 3 dataset.
+  → Chương 3; `notebooks/01a–01c`; `docs/data_dictionary.md` (phụ lục A); `data/raw/**/README.md`.
 - [ ] Mọi số trong báo cáo/slide khớp `reports/results_snapshot.md` tại tag `v1.0-results` (hoặc tag mới hơn).
+  → Các chương ghi nguồn "(§N)" theo snapshot của tag. Đã đối chiếu toàn bộ báo cáo, phụ lục A, slide nháp
+  và câu trả lời bảo vệ (05/12), chỗ lệch đã sửa trong file. Còn kiểm lại số trên bản slide cuối khi ghép.
 - [ ] Demo công khai chạy từ đúng model artifact của tag kết quả; có phương án demo offline dự phòng.
-- [ ] README, citation khớp dataset và kết quả thực tế.
+  → Demo offline đã có: `uvicorn` hoặc `docker compose up --build` (chương 6); `tests/test_api.py` kiểm tra
+  mốc cắt trong `models/policy.json` khớp model. Chưa deploy lên Hugging Face Spaces, chưa có URL.
+- [x] README, citation khớp dataset và kết quả thực tế.
+  → `README.md` viết lại 05/12 theo D1 và snapshot tag `v1.0-results`; nguồn gốc, giấy phép và trích dẫn
+  3 dataset ở chương 3.
 - [ ] Mỗi thành viên trả lời được câu hỏi bảo vệ trong plan của mình (`docs/defense_qa.md`).
+  → Đã gộp câu trả lời của 4 người (`docs/defense_qa.md`, `docs/defense_qa/`); còn phần của Quỳnh Anh
+  và 2 buổi tổng duyệt.
 
-Chi tiết từng việc: xem plan con trên branch của từng người. Danh sách việc thủ công còn mở
-(P0/P1) tiếp tục được theo dõi trong [`mustdo.md`](mustdo.md).
+Chi tiết từng việc: `plans/<tên>.md`. Danh sách việc thủ công còn mở (P0/P1) tiếp tục được theo dõi
+trong [`mustdo.md`](mustdo.md).

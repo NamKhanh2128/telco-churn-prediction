@@ -18,6 +18,8 @@
   mọi mô hình và bảng dài `model_comparison_long.csv` (~27/11); bạn thêm DT/KNN/SVM vào khung đó.
 - Nam Khánh viết `src/model_stability.py` (10 seed × 6 mô hình, kèm kiểm định thống kê), sinh
   `results/model_stability/`.
+- Cập nhật 05/12: `src/compare_datasets.py` chạy đủ 7 mô hình trên 3 dataset (DT, KNN, SVM thêm ở
+  commit `ce94380`); số liệu cuối ở tag `v1.0-results`.
 
 ## Đọc trước
 
@@ -33,7 +35,7 @@
   `results/comparison_table.csv` và `results/test_metrics.json` (có `best_params`).
 - [ ] **Đề xuất D2** (giao thức đánh giá), bàn cùng Nam Khánh, gửi Hải Anh **trước 27/11**: chia
   70/15/15, tuning 5-fold CV theo AP, số seed cho phân tích ổn định, cách xử lý dòng trùng của Iranian.
-- [ ] **Cài DT, KNN, SVM vào benchmark 3 dataset** (sau khi khung của Nam Khánh xong ~27/11; PR
+- [x] **Cài DT, KNN, SVM vào benchmark 3 dataset** (sau khi khung của Nam Khánh xong ~27/11; PR
   **trước 01/12**):
   - Thêm `DecisionTree`, `KNN`, `SVM_Linear`, `SVM_RBF` vào `_build_model` trong `src/compare_datasets.py`,
     dùng `DEFAULT_*_PARAMS` trong `config.py`, lấy `src/train.py` làm mẫu:
@@ -42,7 +44,9 @@
   - Chạy `python -m src.compare_datasets --dataset all --tune`, kiểm tra đủ 6 mô hình × 3 dataset trong
     `results/dataset_runs/model_comparison_long.csv`.
   - `tests/test_models.py`: mỗi mô hình fit được trên dữ liệu nhỏ và `predict_proba` nằm trong [0, 1].
-- [ ] **Viết nháp mục 4.3 – DT, KNN, SVM.** Phần này không phụ thuộc kết quả, nên viết sớm:
+  - ✅ Xong (27/11, commit `ce94380`): `DecisionTree`, `KNN`, `SVM_Linear`, `SVM_RBF` trong
+    `src/compare_datasets.py`; `tests/test_models.py` (26/11, commit `e6bc17c`).
+- [x] **Viết nháp mục 4.3 – DT, KNN, SVM.** Phần này không phụ thuộc kết quả, nên viết sớm:
   - DT: tiêu chí chia Gini/entropy, độ sâu, tỉa cây (`ccp_alpha`), vì sao dễ overfit.
   - KNN: tham số k, độ đo khoảng cách, `weights`, vì sao bắt buộc chuẩn hóa.
   - SVM: lề cực đại, tham số `C`, kernel RBF và `gamma`, vì sao cần Platt scaling để có xác suất.
@@ -61,30 +65,35 @@
   - Nếu tham số tốt nhất nằm ở biên lưới thì mở rộng `*_PARAM_GRID` trong `src/config.py`:
     DT thêm `ccp_alpha`; KNN thêm `n_neighbors` 31, 51; SVM RBF mở rộng `C`/`gamma`.
   - Gửi PR nhỏ **trước 04/12** để kịp tag `v1.0-results`.
-- [ ] **Notebook `notebooks/03_model_comparison.ipynb`** → `figures/models/`:
+- [x] **Notebook `notebooks/03_model_comparison.ipynb`** → `figures/models/`:
   - Bảng chính trên dataset chính: Accuracy, Precision, Recall, F1 (lớp churn) + ROC-AUC, PR-AUC.
   - Bảng siêu tham số tốt nhất của từng mô hình.
   - Heatmap mô hình × dataset theo F1 và ROC-AUC, từ `model_comparison_long.csv`.
   - Biểu đồ cột 4 độ đo chính cho 6 mô hình, error bar = std qua 10 seed (từ `results/model_stability/`
     của Nam Khánh).
-- [ ] **So sánh với baseline Chen et al. (2025)** trên IBM: tự tìm bài gốc, xác minh tác giả, nơi
+  - ✅ Xong: `notebooks/03_model_comparison.ipynb`, hình trong `figures/models/`.
+- [x] **So sánh với baseline Chen et al. (2025)** trên IBM: tự tìm bài gốc, xác minh tác giả, nơi
   đăng và con số baseline (đang ghi ở `telco_churn_pipeline.md` mục 2.2). Không truy được nguồn thì
   bỏ phần so sánh này. Nếu xác minh được: lập bảng "nhóm vs bài báo" và giải thích chênh lệch:
   pipeline chống rò rỉ, cách chia dữ liệu, ngưỡng quyết định.
+  - ✅ Bản cuối (05/12): bài là preprint arXiv (Bảng 2.1); số của bài không so trực tiếp được với
+    Bảng 5.1, lý do (cách chia, không nêu lớp tính F1) ở mục 5.1.4 (`docs/report/05-1-so-sanh-mo-hinh.md`).
 
 ### Tuần 3 (07–13/12) — viết
 
-- [ ] **Mục 5.1 – Thiết lập & so sánh mô hình:** giao thức (split, CV, tuning, seed), bảng chính
+- [x] **Mục 5.1 – Thiết lập & so sánh mô hình:** giao thức (split, CV, tuning, seed), bảng chính
   (mean ± std), thảo luận:
   - Accuracy dễ gây hiểu lầm: Dummy vẫn đạt ~0.73 trên IBM.
   - Đánh đổi Precision/Recall ở ngưỡng 0.5: DT/RF recall cao nhờ `class_weight`, SVM/LogReg precision
     cao hơn.
   - Thời gian huấn luyện.
   - Kết quả kiểm định thống kê (Nam Khánh cung cấp).
-- [ ] **Mục 5.4 – So sánh trên 3 dataset:** mô hình nào thắng ở dataset nào và vì sao. Dữ liệu nhiều
+  - ✅ Bản cuối (05/12): `docs/report/05-1-so-sanh-mo-hinh.md`.
+- [x] **Mục 5.4 – So sánh trên 3 dataset:** mô hình nào thắng ở dataset nào và vì sao. Dữ liệu nhiều
   biến phân loại (IBM) thì mô hình tuyến tính đủ tốt; dữ liệu nhiều biến định lượng/phi tuyến
   (Orange, Iranian) thì cây/ensemble vượt trội. Phối hợp với Nam Khánh (mục 5.2).
-- [ ] Hoàn thiện mục 4.3.
+  - ✅ Bản cuối (05/12): `docs/report/05-4-ba-dataset.md`.
+- [x] Hoàn thiện mục 4.3: bản cuối `docs/report/04-3-dt-knn-svm.md` (05/12).
 - [ ] Làm 2–3 slide phần so sánh mô hình theo khung của Hải Anh.
 
 ### Tuần 4 (14–20/12)

@@ -94,10 +94,12 @@
   - Iranian dùng group-aware split cho từng seed (`_group_split_indices`).
   - Xuất mean ± std của Accuracy, Precision, Recall, F1 (lớp churn), ROC-AUC, AP.
   - ✅ Xong (24/11): hiện chạy LogReg và RF; tự nhận DT/KNN/SVM khi được thêm vào `BENCHMARK_MODELS`. Snapshot §7.
-- [ ] **Chạy DT, KNN, SVM trên cả 3 bộ dữ liệu** (25/11–01/12, theo phân công 25/11): thêm nhánh vào
+- [x] **Chạy DT, KNN, SVM trên cả 3 bộ dữ liệu** (25/11–01/12, theo phân công 25/11): thêm nhánh vào
   `_build_model`, tên vào `BENCHMARK_MODELS`, lưới vào `MODEL_PARAM_GRIDS`; chạy
   `python -m src.compare_datasets --dataset all --tune` rồi `src.model_stability`. Thùy Linh duyệt lưới
   tham số (mở rộng nếu tham số tốt nhất nằm ở biên lưới, 04/12).
+  - ✅ Xong (02/12, commit `e309806`): 6 mô hình × 3 dataset có tinh chỉnh, thêm Dummy làm mốc (snapshot §5); độ ổn định
+    10 seed và kiểm định RF với mọi đối thủ, hiệu chỉnh Holm (§7); Platt CV chia theo nhóm cho Iranian.
 - [x] **Kiểm định thống kê** RF với mô hình mạnh nhất còn lại:
   - Wilcoxon signed-rank trên 10 seed (`scipy.stats.wilcoxon`).
   - McNemar trên tập test, tính từ các cặp bất đồng (`scipy.stats.binomtest`).
@@ -109,20 +111,25 @@
   - `models/rf_best.joblib` ≈ 91 MB vì `CalibratedClassifierCV(cv=5)` lưu 5 bản RF cộng một rừng thừa đã fit: so sánh với
     `ensemble=False` (1 RF + 1 sigmoid) về metric và kích thước; chốt phương án, báo Hải Anh để deploy.
   - ✅ Đã chốt (24/11): `CALIBRATION_ENSEMBLE = False` — chất lượng như 5 rừng; sau khi bỏ rừng thừa (25/11), model IBM 91 MB → 17 MB (snapshot §8). **Cần báo Hải Anh.**
-- [ ] **Review PR code thí nghiệm** của các bạn và nối vào `src/reproduce.py` + `src/export_results.py`:
+- [x] **Review PR code thí nghiệm** của các bạn và nối vào `src/reproduce.py` + `src/export_results.py`:
   - Thùy Linh: lưới tham số cuối của DT/KNN/SVM (04/12), `tests/test_models.py`.
   - Nhật Linh: `src/policy_analysis.py` (05/12).
   - Quỳnh Anh: `src/download_data.py` (29/11).
-  - ⏳ Các script của Khánh đã nối vào `src/reproduce.py` + snapshot §5–§9; chờ PR của Thùy Linh, Nhật Linh, Quỳnh Anh.
+  - ✅ Xong: 02/12 merge branch của Quỳnh Anh, Thùy Linh, Nhật Linh, Hải Anh vào `main`; 04/12 merge
+    PR #7 (kết quả D1–D6), PR #8 (Nhật Linh), branch của Thùy Linh và của Hải Anh. `src.policy_analysis`
+    chạy trong `src.reproduce` (bước tùy chọn) và vào snapshot §10.
 - [x] (Tùy chọn) Viết hàm top-factors theo SHAP từng khách cho API, thay cho feature importance toàn
   cục trong `api/predict.py::_get_top_factors`; bàn giao cho Hải Anh.
   - ✅ Xong (24/11): `src/explain.py::explain_customer` — chạy được với model đã calibrate, ~0.5 giây/khách; hướng dẫn dùng cho Hải Anh ở `docs/huong-dan-ky-thuat.md` mục 5.
-- [ ] **06/12 — Đóng băng số liệu:**
+- [x] **06/12 — Đóng băng số liệu:**
   1. Trên `main` sạch, đã có `COST_*` cuối cùng: chạy `python -m src.reproduce`.
   2. Commit `reports/results_snapshot.md`, `models/config.json`, `models/metadata.json`,
      `models/tuned_params.json`, `figures/rf/`, `figures/dataset_runs/`.
   3. Chạy `git tag v1.0-results && git push origin v1.0-results`.
   4. Báo cả nhóm: từ giờ chỉ lấy số từ snapshot của tag này.
+  - ✅ Xong sớm: `python -m src.reproduce` (final) chạy trên commit `90dd7dc` với cây sạch, xong 02/12
+    (74 phút); commit `9c8aa0d` (03/12) ghi snapshot, `models/tuned_params.json` và hình; tag
+    `v1.0-results`. Các chương báo cáo ghi nguồn số liệu theo snapshot của tag này.
 
 ### Tuần 3 (07–13/12) — viết
 
@@ -131,32 +138,41 @@
   - `TelcoFeatureEngineer`, imputation, one-hot, scaling theo từng loại mô hình.
   - Group-aware split cho Iranian.
   - Seed, SHA-256 của dữ liệu, `src/reproduce.py` và tag kết quả.
-  - ✅ Bản nháp: `docs/report/04-1-tien-xu-ly.md`.
+  - ✅ Bản cuối (05/12): `docs/report/04-1-tien-xu-ly.md`, số liệu theo tag `v1.0-results`.
 - [x] **Mục 4.2 – Random Forest:** bagging, chọn ngẫu nhiên đặc trưng, tiêu chí Gini/entropy, OOB,
   feature importance, `class_weight="balanced_subsample"`, vì sao cần calibrate xác suất (Platt).
-  - ✅ Bản nháp: `docs/report/04-2-random-forest.md`.
+  - ✅ Bản cuối (05/12): `docs/report/04-2-random-forest.md`.
 - [x] **Mục 5.2 – Phân tích RF & ablation:** kết quả notebook 02, bảng A1–A3, nhận xét. Nói thẳng:
   trên IBM, RF không vượt LogReg về ROC-AUC/AP; lợi thế của RF thể hiện trên Orange/Iranian
   (phối hợp với mục 5.4 của Thùy Linh).
-  - ✅ Bản nháp với số liệu thật: `docs/report/05-2-phan-tich-rf-ablation.md` (cập nhật số theo tag `v1.0-results`).
-- [ ] **Bàn giao và hỗ trợ:**
+  - ✅ Bản cuối (05/12): `docs/report/05-2-phan-tich-rf-ablation.md`, số liệu theo tag `v1.0-results`.
+  - Nhật Linh đã review chéo 4.1, 4.2, 5.2: `docs/review/nhatlinh-review-4.1-4.2-5.2.md` (04/12).
+- [x] **Bàn giao và hỗ trợ:**
   - Cho Thùy Linh: kết quả độ ổn định và kiểm định (giải thích cách đọc file CSV/hình), dùng ở mục 5.1.
   - Cho Nhật Linh: reliability diagram cho phần calibration ở mục 5.3; cách dùng model RF đã calibrate
     và các hàm chia dữ liệu/dựng mô hình.
+  - ✅ Xong: mục 5.1 dùng kết quả độ ổn định và kiểm định (Bảng 5.2, 5.3); mục 5.3 dùng reliability
+    diagram (Hình 4.3); `src/policy_analysis.py` dựng RF đã hiệu chỉnh bằng `fit_deployed_rf`.
 - [ ] Làm 2–3 slide phần Random Forest theo khung của Hải Anh.
-  - ⏳ Nội dung nháp (kèm ghi chú thuyết trình): `docs/slides/namkhanh-random-forest.md`; chờ khung slide của Hải Anh.
+  - ⏳ Còn là bản nháp: `docs/slides/namkhanh-random-forest.md` (kèm ghi chú thuyết trình), số liệu
+    theo tag `v1.0-results` (đã cập nhật). Khung `docs/slides/00-khung.md` đã có.
 
 ### Tuần 4 (14–20/12)
 
-- [ ] **Đối chiếu số liệu** (trước 18/12): kiểm tra mọi con số trong `docs/report/` và slide khớp
+- [x] **Đối chiếu số liệu** (trước 18/12): kiểm tra mọi con số trong `docs/report/` và slide khớp
   `reports/results_snapshot.md` của tag `v1.0-results`; gửi danh sách chỗ lệch cho người viết sửa
   và báo Hải Anh.
+  - ✅ Xong (05/12): đã đối chiếu toàn bộ `docs/report/`, phụ lục A (`docs/data_dictionary.md`), slide
+    nháp và câu trả lời bảo vệ với snapshot của tag; chỗ lệch đã sửa trong file và báo cáo đã ráp lại.
+    Kiểm lại số khi ghép slide cuối.
 - [ ] **Thử tái lập trên máy sạch:** nhờ 1 bạn clone mới → đặt dữ liệu → `python -m src.reproduce`
   → so snapshot với tag `v1.0-results`.
   - ⏳ Đã thử trên một bản clone sạch ở máy Khánh (24/11, chế độ `--quick`): đạt. Làm lại với tag `v1.0-results` ở tuần 4.
-- [ ] Review chéo mục 4.4, 5.3, 7.2 (Nhật Linh).
+- [x] Review chéo mục 4.4, 5.3, 7.2 (Nhật Linh).
+  - ✅ Xong (05/12): `docs/review/namkhanh-review-4.4-5.3-7.2.md`.
 - [ ] Viết câu trả lời phần mình cho `docs/defense_qa.md`. Tham gia 2 buổi tổng duyệt.
-  - ⏳ Câu trả lời đã có: `docs/defense_qa/namkhanh.md`; còn 2 buổi tổng duyệt.
+  - ⏳ Câu trả lời đã có và đã gộp: `docs/defense_qa/namkhanh.md`; số liệu theo tag `v1.0-results`;
+    còn 2 buổi tổng duyệt.
 
 ## Phụ thuộc
 
@@ -188,7 +204,7 @@
 ```bash
 python -m src.train --tune --with-shap                # pipeline IBM đầy đủ
 python -m src.compare_datasets --dataset all --tune   # benchmark 3 dataset
-python -m src.reproduce                               # chạy final (~40 phút khi máy rảnh; lượt 25/11 mất 3 giờ 27 phút vì máy chạy việc khác)
+python -m src.reproduce                               # chạy final (lượt v1.0-results 02/12 mất 74 phút; lượt 25/11 mất 3 giờ 27 phút vì máy chạy việc khác)
 python -m src.reproduce --quick                       # kiểm tra nhanh, ghi vào results/quick/ (không đổi file trong git)
 python -m pytest -q
 git fetch origin && git merge origin/main
