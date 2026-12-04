@@ -65,12 +65,12 @@ Mai Thùy Linh mang bảng này đi gặp giảng viên **trước 29/11**, rồ
 
 | # | Quyết định | Phương án | Đề xuất bởi | Hạn | Kết quả |
 |---|---|---|---|---|---|
-| D1 | Dataset chính | IBM Telco (hiện tại) **hoặc** Iranian (khớp mô tả đề tài); 2 dataset còn lại làm benchmark phụ | Hải Anh + Quỳnh Anh | 29/11 | ☐ |
-| D2 | Giao thức đánh giá | 70/15/15 stratified; Iranian dùng group-aware; tuning 5-fold CV theo AP | Thùy Linh + Nam Khánh | 29/11 | ☐ |
-| D3 | Chi phí FP/FN và cách tính | classification cost (FP·c_FP + FN·c_FN) **hoặc** action cost (số KH được liên hệ·c_action + FN·c_FN); 2–3 kịch bản có căn cứ | Nhật Linh | 29/11 | ☐ |
-| D4 | Chính sách quyết định cho demo | ngưỡng tối ưu chi phí / top-k theo ngân sách / 3 mức rủi ro | Nhật Linh + Hải Anh | 04/12 | ☐ |
+| D1 | Dataset chính | IBM Telco (hiện tại) **hoặc** Iranian (khớp mô tả đề tài); 2 dataset còn lại làm benchmark phụ | Hải Anh + Quỳnh Anh | 29/11 | ✅ IBM Telco là dataset chính (theo nhánh Khánh, tag `v1.0-results`, báo cáo tiến độ); Iranian, Orange là benchmark phụ |
+| D2 | Giao thức đánh giá | 70/15/15 stratified; Iranian dùng group-aware; tuning 5-fold CV theo AP | Thùy Linh + Nam Khánh | 29/11 | ✅ 70/15/15 stratified; Iranian chia theo nhóm dòng trùng; tuning 5-fold CV theo AP |
+| D3 | Chi phí FP/FN và cách tính | classification cost (FP·c_FP + FN·c_FN) **hoặc** action cost (số KH được liên hệ·c_action + FN·c_FN); 2–3 kịch bản có căn cứ | Nhật Linh | 29/11 | ✅ Action cost, kịch bản mặc định "moderate" (c = $30, r = 0.3, 12 tháng), xem `docs/de-xuat-d3-d4.md` |
+| D4 | Chính sách quyết định cho demo | ngưỡng tối ưu chi phí / top-k theo ngân sách / 3 mức rủi ro | Nhật Linh + Hải Anh | 04/12 | ✅ Top-k, k = 20%, 3 mức rủi ro theo mốc cắt trên validation, xem `docs/de-xuat-d3-d4.md` |
 | D5 | Kênh deploy | Render (Docker) / Hugging Face Spaces (Docker) | Hải Anh | 04/12 | ✅ Hugging Face Spaces (Docker), Hải Anh chốt 01/12 |
-| D6 | Định dạng báo cáo nộp | Word / LaTeX (Overleaf) — theo yêu cầu của giảng viên | Hải Anh | 29/11 | ☐ |
+| D6 | Định dạng báo cáo nộp | Word / LaTeX (Overleaf) — theo yêu cầu của giảng viên | Hải Anh | 29/11 | ✅ Word, theo mẫu báo cáo tiến độ của giảng viên |
 
 **Nếu D1 = Iranian**, ảnh hưởng: Nam Khánh phân tích RF/SHAP trên Iranian; Hải Anh đổi schema
 API/giao diện; Thùy Linh lấy Iranian làm bảng so sánh chính; Quỳnh Anh làm data dictionary cho Iranian.
@@ -96,7 +96,7 @@ tạo tag `v1.1-results`, cập nhật lại mọi con số.
 ### Phụ thuộc giữa các thành viên
 
 ```
-Hải Anh (D1, D6) ─┬─► Nam Khánh: phân tích RF trên dataset chính
+Thùy Linh (D1, D6) ─┬─► Nam Khánh: phân tích RF trên dataset chính
                   ├─► Quỳnh Anh: EDA/data dictionary cho dataset chính
                   ├─► Thùy Linh: bảng so sánh chính trên dataset chính
                   └─► Hải Anh: schema API/giao diện (nếu đổi dataset)
@@ -238,7 +238,7 @@ git push
 
 ## 8. Checklist nghiệm thu cuối (Definition of Done)
 
-- [ ] D1–D6 đã chốt và ghi trong mục 3.
+- [x] D1–D6 đã chốt và ghi trong mục 3.
 - [ ] Bảng so sánh RF vs DT vs KNN vs SVM (Accuracy, Precision, Recall, F1 + ROC-AUC/PR-AUC) trên dataset chính, có mean ± std qua nhiều seed.
 - [ ] Ablation A1 (TotalCharges), A2 (SMOTE vs class_weight), A3 (scale), A4 (ngưỡng 0.5 vs tối ưu).
 - [ ] Phân tích ngưỡng với chi phí đã duyệt + độ nhạy theo tỉ lệ chi phí và seed.
