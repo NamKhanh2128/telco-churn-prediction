@@ -2,9 +2,13 @@
 FastAPI application — Telco Customer Churn Prediction API.
 
 Endpoints:
-    GET  /health            → Health check + model status
-    POST /predict           → Predict churn for a single customer
-    GET  /                  → Serve frontend
+    GET  /health            → Model status + contact policy in use
+    POST /predict           → Churn probability, risk tier, action and contact flag of one customer
+    GET  /samples           → Sample customers of the demo (high / low risk)
+    GET  /                  → Serve frontend (?sample=high|low fills the form and predicts)
+
+The contact policy (D4: top-k, k = 20%, three tiers) is read from
+models/policy.json; see api/predict.py for the rule.
 
 Run:
     uvicorn api.main:app --reload --port 8000
@@ -18,13 +22,17 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
 from api.schemas import CustomerInput, PredictionOutput, HealthResponse
-from api.predict import load_model, predict_churn, get_threshold, is_model_loaded
+from api.predict import load_model, load_policy, get_policy, predict_churn, is_model_loaded
+from api.samples import SAMPLES
 
 
-# ─── Lifespan: load model on startup ────────────────────
+# ─── Lifespan: load policy and model on startup ─────────
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Load ML model on startup."""
+    """Load the contact policy and the ML model on startup."""
+    # A missing policy.json falls back to config.json (reported by /health);
+    # an inconsistent one raises and stops the startup.
+    load_policy()
     try:
         load_model()
         print("[api] Model loaded successfully")
@@ -40,7 +48,9 @@ app = FastAPI(
     description=(
         "A machine-learning prototype for customer churn risk prediction "
         "based on the IBM Telco Customer Churn dataset. "
-        "Returns probability, risk level, top factors, and recommendation."
+        "Returns the calibrated churn probability, the risk tier and action of the "
+        "top-k contact policy (models/policy.json), the contact flag, top factors "
+        "and a recommendation."
     ),
     version="1.0.0",
     lifespan=lifespan,
@@ -65,12 +75,23 @@ async def root():
 
 @app.get("/health", response_model=HealthResponse)
 async def health():
-    """Health check — verifies model is loaded."""
+    """Health check: model status and the contact policy in use.
+
+    ``policy.fallback`` is true (with a ``policy.note``) when models/policy.json
+    is missing and the single threshold of models/config.json is used instead.
+    """
+    loaded = is_model_loaded()
     return HealthResponse(
-        status="ok" if is_model_loaded() else "model_not_loaded",
-        model_loaded=is_model_loaded(),
-        threshold=get_threshold(),
+        status="ok" if loaded else "model_not_loaded",
+        model_loaded=loaded,
+        policy=get_policy(),
     )
+
+
+@app.get("/samples", response_model=dict[str, CustomerInput])
+async def samples():
+    """Sample customers used by the demo buttons and by ?sample=high|low."""
+    return SAMPLES
 
 
 @app.post("/predict", response_model=PredictionOutput)
@@ -78,13 +99,16 @@ async def predict(customer: CustomerInput):
     """
     Predict customer churn probability.
 
-    Returns probability, risk level, top contributing factors,
-    and an actionable recommendation.
+    Returns the probability, the risk tier with its action ("Nên liên hệ",
+    "Theo dõi", "Không cần liên hệ"), the contact flag (true iff the tier is
+    high), the reason for the tier, top contributing factors and a
+    recommendation.
     """
     if not is_model_loaded():
         raise HTTPException(
             status_code=503,
-            detail="Model not loaded. Run 'python -m src.train' first.",
+            detail=("Model not loaded. Run 'python -m src.train --tune --with-shap' first "
+                    "(models/policy.json matches that model)."),
         )
 
     try:

@@ -1,0 +1,28 @@
+{
+  "name": "top_k",
+  "k": 0.2,
+  "high_cutoff": 0.5351758406619668,
+  "medium_cutoff": 0.24577661618149804,
+  "scenario": "moderate",
+  "offer_cost": 30,
+  "miss_cost": 268.82,
+  "commit": "90dd7dc-dirty",
+  "source": "python -m src.policy_analysis in the v1.0-results run on commit 90dd7dc; -dirty means artifacts already written by the same run",
+  "tiers": {
+    "high": {
+      "label": "Cao",
+      "action": "Nên liên hệ",
+      "rule": "p >= high_cutoff"
+    },
+    "medium": {
+      "label": "Trung bình",
+      "action": "Theo dõi",
+      "rule": "medium_cutoff <= p < high_cutoff"
+    },
+    "low": {
+      "label": "Thấp",
+      "action": "Không cần liên hệ",
+      "rule": "p < medium_cutoff"
+    }
+  }
+}

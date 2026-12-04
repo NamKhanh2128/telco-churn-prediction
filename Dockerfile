@@ -11,6 +11,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY src/ src/
 COPY api/ api/
 COPY frontend/ frontend/
+# The API reads models/rf_best.joblib (not in git), metadata.json and policy.json (D4 contact
+# policy); config.json is only its fallback threshold when policy.json is missing.
 COPY models/ models/
 
 # Expose port
