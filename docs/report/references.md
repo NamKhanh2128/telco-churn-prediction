@@ -1,27 +1,73 @@
-# Tài liệu tham khảo (References)
+# Tài liệu tham khảo
 
-> Quy ước trích dẫn: **IEEE** (thống nhất cho toàn bộ báo cáo).  
-> Phụ trách tổng hợp: Mai Thùy Linh (`thuylinh/model-comparison`). Các thành viên gửi bổ sung nguồn của phần mình trước **16/12**.
+> File này được sinh bởi `python docs/report/build_report.py` từ `references.bib` (kiểu IEEE, đánh số theo thứ tự trích dẫn đầu tiên trong báo cáo). Không sửa tay: thêm hoặc sửa nguồn trong `references.bib`, trích dẫn trong chương bằng `[@key]`.
 
----
-
-## 1. Thuật toán học máy & hiệu chuẩn xác suất (Mục 4.2, 4.3, 4.4)
-
-- **[1]** L. Breiman, J. H. Friedman, R. A. Olshen, and C. J. Stone, *Classification and Regression Trees*. Belmont, CA, USA: Wadsworth International Group, 1984.
-- **[2]** L. Breiman, "Random forests," *Machine Learning*, vol. 45, no. 1, pp. 5–32, Oct. 2001.
-- **[3]** T. Cover and P. Hart, "Nearest neighbor pattern classification," *IEEE Transactions on Information Theory*, vol. 13, no. 1, pp. 21–27, Jan. 1967.
-- **[4]** C. Cortes and V. Vapnik, "Support-vector networks," *Machine Learning*, vol. 20, no. 3, pp. 273–297, Sep. 1995.
-- **[5]** J. C. Platt, "Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods," in *Advances in Large Margin Classifiers*, A. Smola, P. Bartlett, B. Schölkopf, and D. Schuurmans, Eds. Cambridge, MA, USA: MIT Press, 1999, pp. 61–74.
-
-## 2. Dữ liệu nghiên cứu (Mục 3) — *chờ Quỳnh Anh bổ sung chi tiết*
-
-- **[6]** Iranian Churn Dataset, UCI Machine Learning Repository, Dataset ID 563. DOI: `10.24432/C5JW3Z`. *(Bổ sung bài báo gốc Introductory Paper từ trang UCI).*
-- **[7]** IBM Telco Customer Churn Dataset, Kaggle / IBM Sample Data. *(Bổ sung URL, license và ngày truy cập).*
-- **[8]** Orange Telecom Churn Dataset (`telecom_churn.csv`, mirror `mlcourse.ai`). *(Ghi rõ nguồn gốc và giới hạn xác minh license).*
-
-## 3. Nghiên cứu liên quan & phương pháp đánh giá (Mục 2, 4.4, 5.1–5.3) — *chờ các thành viên bổ sung*
-
-- **[9]** X. Chen, B. Lv, M. Wang, X. Xiang, S. Wu, S. Luo, and W. Zhang, "A Comprehensive Analysis of Churn Prediction in Telecommunications Using Machine Learning," in *Proc. 6th Int. Conf. on Computers and Artificial Intelligence Technology (CAIT)*, 2025, arXiv:2509.22654 [stat.AP].
-- *(Quỳnh Anh bổ sung thêm các bài tổng quan tài liệu cho Chương 2.)*
-- *(Nam Khánh bổ sung tài liệu SHAP / Lundberg & Lee 2017, Nadeau & Bengio 2003, SMOTE / Chawla et al. 2002.)*
-- *(Nhật Linh bổ sung tài liệu về Cost-sensitive learning / Expected Calibration Error / Top-k lift nếu trích dẫn.)*
+[1] A. K. Ahmad, A. Jafar, and K. Aljoumaa, “Customer churn prediction in telecom using machine learning in big data platform,” *Journal of Big Data*, vol. 6, no. 1, Art. no. 28, Mar. 2019, doi: 10.1186/s40537-019-0191-6.  
+[2] A. Gallo, “The value of keeping the right customers,” *Harvard Business Review*, Oct. 29, 2014. Accessed: Dec. 03, 2026. [Online]. Available: https://hbr.org/2014/10/the-value-of-keeping-the-right-customers  
+[3] S. Höppner, E. Stripling, B. Baesens, S. vanden Broucke, and T. Verdonck, “Profit driven decision trees for churn prediction,” *European Journal of Operational Research*, vol. 284, no. 3, pp. 920–933, Aug. 2020, doi: 10.1016/j.ejor.2018.11.072.  
+[4] T. Saito and M. Rehmsmeier, “The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets,” *PLOS ONE*, vol. 10, no. 3, Art. no. e0118432, Mar. 2015, doi: 10.1371/journal.pone.0118432.  
+[5] S. Kaufman, S. Rosset, and C. Perlich, “Leakage in data mining: Formulation, detection, and avoidance,” in *Proceedings of the 17th ACM SIGKDD International Conference on Knowledge Discovery and Data Mining*, New York, NY, USA: ACM, Aug. 2011, pp. 556–563. doi: 10.1145/2020408.2020496.  
+[6] L. Breiman, “Random forests,” *Machine Learning*, vol. 45, no. 1, pp. 5–32, Oct. 2001, doi: 10.1023/A:1010933404324.  
+[7] L. Breiman, J. H. Friedman, R. A. Olshen, and C. J. Stone, *Classification and Regression Trees*. Belmont, CA, USA: Wadsworth International Group, 1984.  
+[8] T. M. Cover and P. E. Hart, “Nearest neighbor pattern classification,” *IEEE Transactions on Information Theory*, vol. 13, no. 1, pp. 21–27, Jan. 1967, doi: 10.1109/TIT.1967.1053964.  
+[9] C. Cortes and V. Vapnik, “Support-vector networks,” *Machine Learning*, vol. 20, no. 3, pp. 273–297, Sep. 1995, doi: 10.1007/BF00994018.  
+[10] IBM, “Telco customer churn.” Kaggle, Feb. 23, 2018. Accessed: Dec. 03, 2026. [Online]. Available: https://www.kaggle.com/datasets/blastchar/telco-customer-churn  
+[11] “Iranian Churn.” UCI Machine Learning Repository, 2020. doi: 10.24432/C5JW3Z.  
+[12] “Orange Telecom churn data set (telecom_churn.csv).” mlcourse.ai, GitHub repository Yorko/mlcourse.ai. Accessed: Dec. 03, 2026. [Online]. Available: https://raw.githubusercontent.com/Yorko/mlcourse.ai/main/data/telecom_churn.csv  
+[13] X. Chen *et al.*, “A comprehensive analysis of churn prediction in telecommunications using machine learning,” arXiv preprint arXiv:2509.22654, 2025. doi: 10.48550/arXiv.2509.22654.  
+[14] C. Nadeau and Y. Bengio, “Inference for the generalization error,” *Machine Learning*, vol. 52, no. 3, pp. 239–281, Sep. 2003, doi: 10.1023/A:1024068626366.  
+[15] S. Holm, “A simple sequentially rejective multiple test procedure,” *Scandinavian Journal of Statistics*, vol. 6, no. 2, pp. 65–70, 1979, Accessed: Dec. 03, 2026. [Online]. Available: https://www.jstor.org/stable/4615733  
+[16] S. M. Lundberg and S.-I. Lee, “A unified approach to interpreting model predictions,” in *Advances in Neural Information Processing Systems 30 (NIPS 2017)*, 2017, pp. 4765–4774. Accessed: Dec. 03, 2026. [Online]. Available: https://proceedings.neurips.cc/paper_files/paper/2017/hash/8a20a8621978632d76c43dfd28b67767-Abstract.html  
+[17] I. Guyon, V. Lemaire, M. Boullé, G. Dror, and D. Vogel, “Analysis of the KDD Cup 2009: Fast scoring on a large Orange customer database,” in *Proceedings of KDD-Cup 2009 Competition*, in Proceedings of Machine Learning Research, vol. 7. PMLR, 2009, pp. 1–22. Accessed: Dec. 03, 2026. [Online]. Available: https://proceedings.mlr.press/v7/guyon09.html  
+[18] W. Verbeke, K. Dejaeger, D. Martens, J. Hur, and B. Baesens, “New insights into churn prediction in the telecommunication sector: A profit driven data mining approach,” *European Journal of Operational Research*, vol. 218, no. 1, pp. 211–229, Apr. 2012, doi: 10.1016/j.ejor.2011.09.031.  
+[19] N. V. Chawla, K. W. Bowyer, L. O. Hall, and W. P. Kegelmeyer, “SMOTE: Synthetic minority over-sampling technique,” *Journal of Artificial Intelligence Research*, vol. 16, pp. 321–357, Jun. 2002, doi: 10.1613/jair.953.  
+[20] A. De Caigny, K. Coussement, and K. W. De Bock, “A new hybrid classification algorithm for customer churn prediction based on logistic regression and decision trees,” *European Journal of Operational Research*, vol. 269, no. 2, pp. 760–772, Sep. 2018, doi: 10.1016/j.ejor.2018.02.009.  
+[21] A. Lemmens and C. Croux, “Bagging and boosting classification trees to predict churn,” *Journal of Marketing Research*, vol. 43, no. 2, pp. 276–286, May 2006, doi: 10.1509/jmkr.43.2.276.  
+[22] A. Keramati, R. Jafari-Marandi, M. Aliannejadi, I. Ahmadian, M. Mozaffari, and U. Abbasi, “Improved churn prediction in telecommunication industry using data mining techniques,” *Applied Soft Computing*, vol. 24, pp. 994–1012, Nov. 2014, doi: 10.1016/j.asoc.2014.08.041.  
+[23] L. Grinsztajn, E. Oyallon, and G. Varoquaux, “Why do tree-based models still outperform deep learning on typical tabular data?” in *Advances in Neural Information Processing Systems 35*, San Diego, CA, USA: Neural Information Processing Systems Foundation, 2022, pp. 507–520. doi: 10.52202/068431-0037.  
+[24] S. Roy, “The hidden costs of 99% accuracy: A trustworthiness audit of the Telco Customer Churn benchmark,” arXiv preprint arXiv:2610.00118, 2026. doi: 10.48550/arXiv.2610.00118.  
+[25] J. Burez and D. Van den Poel, “Handling class imbalance in customer churn prediction,” *Expert Systems with Applications*, vol. 36, no. 3, pp. 4626–4636, Apr. 2009, doi: 10.1016/j.eswa.2008.05.027.  
+[26] A. Manzoor, M. A. Qureshi, E. Kidney, and L. Longo, “e-profits: A business-aligned evaluation metric for profit-sensitive customer churn prediction,” *International Journal of Data Science and Analytics*, vol. 22, no. 1, Art. no. 75, Feb. 2026, doi: 10.1007/s41060-026-01044-6.  
+[27] J. C. Platt, “Probabilities for SV machines,” in *Advances in Large-Margin Classifiers*, A. J. Smola, P. L. Bartlett, B. Schölkopf, and D. Schuurmans, Eds., Cambridge, MA, USA: MIT Press, 2000, pp. 61–74. doi: 10.7551/mitpress/1113.003.0008.  
+[28] A. Niculescu-Mizil and R. Caruana, “Predicting good probabilities with supervised learning,” in *Proceedings of the 22nd International Conference on Machine Learning*, New York, NY, USA: ACM Press, 2005, pp. 625–632. doi: 10.1145/1102351.1102430.  
+[29] E. Dillon, J. LaRiviere, S. Lundberg, J. Roth, and V. Syrgkanis, “Be careful when interpreting predictive models in search of causal insights,” SHAP documentation. Accessed: Dec. 03, 2026. [Online]. Available: https://shap.readthedocs.io/en/latest/example_notebooks/overviews/Be%20careful%20when%20interpreting%20predictive%20models%20in%20search%20of%20causal%20insights.html  
+[30] M. Kuhn, *modeldata: Data sets useful for modeling examples*. (Aug. 21, 2026). R package version 1.6.0. CRAN. doi: 10.32614/CRAN.package.modeldata.  
+[31] S. Kapoor and A. Narayanan, “Leakage and the reproducibility crisis in machine-learning-based science,” *Patterns*, vol. 4, no. 9, Art. no. 100804, Sep. 2023, doi: 10.1016/j.patter.2023.100804.  
+[32] G. Vandewiele *et al.*, “Overly optimistic prediction results on imbalanced data: A case study of flaws and benefits when applying over-sampling,” *Artificial Intelligence in Medicine*, vol. 111, Art. no. 101987, Jan. 2021, doi: 10.1016/j.artmed.2020.101987.  
+[33] B. Mnassri, “Telecom churn dataset: Cleaned Orange Telecom customer churn dataset.” Kaggle, Jul. 05, 2019. Accessed: Dec. 03, 2026. [Online]. Available: https://www.kaggle.com/datasets/mnassrib/telecom-churn-datasets  
+[34] H. He and E. A. Garcia, “Learning from imbalanced data,” *IEEE Transactions on Knowledge and Data Engineering*, vol. 21, no. 9, pp. 1263–1284, Sep. 2009, doi: 10.1109/TKDE.2008.239.  
+[35] F. Pedregosa *et al.*, “Scikit-learn: Machine learning in Python,” *Journal of Machine Learning Research*, vol. 12, no. 85, pp. 2825–2830, 2011, Accessed: Dec. 03, 2026. [Online]. Available: https://jmlr.org/papers/v12/pedregosa11a.html  
+[36] G. Lemaître, F. Nogueira, and C. K. Aridas, “Imbalanced-learn: A Python toolbox to tackle the curse of imbalanced datasets in machine learning,” *Journal of Machine Learning Research*, vol. 18, no. 17, pp. 1–5, 2017, Accessed: Dec. 03, 2026. [Online]. Available: https://jmlr.org/papers/v18/16-365.html  
+[37] J. Bergstra and Y. Bengio, “Random search for hyper-parameter optimization,” *Journal of Machine Learning Research*, vol. 13, no. 10, pp. 281–305, 2012, Accessed: Dec. 03, 2026. [Online]. Available: https://jmlr.org/papers/v13/bergstra12a.html  
+[38] J. R. Quinlan, “Induction of decision trees,” *Machine Learning*, vol. 1, no. 1, pp. 81–106, Mar. 1986, doi: 10.1007/BF00116251.  
+[39] scikit-learn developers, “RandomForestClassifier,” scikit-learn 1.8.0 documentation. Accessed: Dec. 03, 2026. [Online]. Available: https://scikit-learn.org/1.8/modules/generated/sklearn.ensemble.RandomForestClassifier.html  
+[40] L. Breiman, “Bagging predictors,” *Machine Learning*, vol. 24, no. 2, pp. 123–140, Aug. 1996, doi: 10.1007/BF00058655.  
+[41] T. K. Ho, “The random subspace method for constructing decision forests,” *IEEE Transactions on Pattern Analysis and Machine Intelligence*, vol. 20, no. 8, pp. 832–844, Aug. 1998, doi: 10.1109/34.709601.  
+[42] scikit-learn developers, “1.11. Ensembles: Gradient boosting, random forests, bagging, voting, stacking,” scikit-learn 1.8.0 documentation. Accessed: Dec. 03, 2026. [Online]. Available: https://scikit-learn.org/1.8/modules/ensemble.html  
+[43] T. Hastie, R. Tibshirani, and J. Friedman, *The Elements of Statistical Learning: Data Mining, Inference, and Prediction*, 2nd ed. New York, NY, USA: Springer, 2009. doi: 10.1007/978-0-387-84858-7.  
+[44] C. Strobl, A.-L. Boulesteix, A. Zeileis, and T. Hothorn, “Bias in random forest variable importance measures: Illustrations, sources and a solution,” *BMC Bioinformatics*, vol. 8, no. 1, Art. no. 25, Jan. 2007, doi: 10.1186/1471-2105-8-25.  
+[45] S. M. Lundberg *et al.*, “From local explanations to global understanding with explainable AI for trees,” *Nature Machine Intelligence*, vol. 2, no. 1, pp. 56–67, Jan. 2020, doi: 10.1038/s42256-019-0138-9.  
+[46] scikit-learn developers, “1.16. Probability calibration,” scikit-learn 1.8.0 documentation. Accessed: Dec. 03, 2026. [Online]. Available: https://scikit-learn.org/1.8/modules/calibration.html  
+[47] B. Zadrozny and C. Elkan, “Transforming classifier scores into accurate multiclass probability estimates,” in *Proceedings of the Eighth ACM SIGKDD International Conference on Knowledge Discovery and Data Mining*, New York, NY, USA: ACM, Jul. 2002, pp. 694–699. doi: 10.1145/775047.775151.  
+[48] K. Beyer, J. Goldstein, R. Ramakrishnan, and U. Shaft, “When is ‘nearest neighbor’ meaningful?” in *Database Theory — ICDT’99*, C. Beeri and P. Buneman, Eds., Berlin, Heidelberg: Springer, 1999, pp. 217–235. doi: 10.1007/3-540-49257-7_15.  
+[49] S. S. Keerthi and C.-J. Lin, “Asymptotic behaviors of support vector machines with Gaussian kernel,” *Neural Computation*, vol. 15, no. 7, pp. 1667–1689, Jul. 2003, doi: 10.1162/089976603321891855.  
+[50] T. Fawcett, “An introduction to ROC analysis,” *Pattern Recognition Letters*, vol. 27, no. 8, pp. 861–874, Jun. 2006, doi: 10.1016/j.patrec.2005.10.010.  
+[51] J. Davis and M. Goadrich, “The relationship between precision-recall and ROC curves,” in *Proceedings of the 23rd International Conference on Machine Learning*, New York, NY, USA: ACM Press, 2006, pp. 233–240. doi: 10.1145/1143844.1143874.  
+[52] G. W. Brier, “Verification of forecasts expressed in terms of probability,” *Monthly Weather Review*, vol. 78, no. 1, pp. 1–3, Jan. 1950, doi: 10.1175/1520-0493(1950)078<0001:VOFEIT>2.0.CO;2.  
+[53] M. Pakdaman Naeini, G. F. Cooper, and M. Hauskrecht, “Obtaining well calibrated probabilities using Bayesian binning,” *Proceedings of the AAAI Conference on Artificial Intelligence*, vol. 29, no. 1, pp. 2901–2907, 2015, doi: 10.1609/aaai.v29i1.9602.  
+[54] C. Elkan, “The foundations of cost-sensitive learning,” in *Proceedings of the Seventeenth International Joint Conference on Artificial Intelligence (IJCAI-01)*, Seattle, WA, USA, 2001, pp. 973–978. Accessed: Dec. 03, 2026. [Online]. Available: https://www.ijcai.org/proceedings/2001/133  
+[55] F. Wilcoxon, “Individual comparisons by ranking methods,” *Biometrics Bulletin*, vol. 1, no. 6, pp. 80–83, Dec. 1945, doi: 10.2307/3001968.  
+[56] Q. McNemar, “Note on the sampling error of the difference between correlated proportions or percentages,” *Psychometrika*, vol. 12, no. 2, pp. 153–157, Jun. 1947, doi: 10.1007/BF02295996.  
+[57] T. G. Dietterich, “Approximate statistical tests for comparing supervised classification learning algorithms,” *Neural Computation*, vol. 10, no. 7, pp. 1895–1923, Oct. 1998, doi: 10.1162/089976698300017197.  
+[58] scikit-learn developers, “5.2. Permutation feature importance,” scikit-learn 1.8.0 documentation. Accessed: Dec. 03, 2026. [Online]. Available: https://scikit-learn.org/1.8/modules/permutation_importance.html  
+[59] M. Hardt, E. Price, and N. Srebro, “Equality of opportunity in supervised learning,” in *Advances in Neural Information Processing Systems 29 (NIPS 2016)*, 2016, pp. 3315–3323. Accessed: Dec. 03, 2026. [Online]. Available: https://proceedings.neurips.cc/paper_files/paper/2016/hash/6a9659feb1216f14f7384ba499518b38-Abstract.html  
+[60] E. Ascarza, “Retention futility: Targeting high-risk customers might be ineffective,” *Journal of Marketing Research*, vol. 55, no. 1, pp. 80–98, Feb. 2018, doi: 10.1509/jmr.16.0163.  
+[61] scikit-learn developers, “10. Model persistence,” scikit-learn 1.8.0 documentation. Accessed: Dec. 05, 2026. [Online]. Available: https://scikit-learn.org/1.8/model_persistence.html  
+[62] F. Devriendt, D. Moldovan, and W. Verbeke, “A literature survey and experimental evaluation of the state-of-the-art in uplift modeling: A stepping stone toward the development of prescriptive analytics,” *Big Data*, vol. 6, no. 1, pp. 13–41, Mar. 2018, doi: 10.1089/big.2017.0104.  
+[63] G. C. Cawley and N. L. C. Talbot, “On over-fitting in model selection and subsequent selection bias in performance evaluation,” *Journal of Machine Learning Research*, vol. 11, no. 70, pp. 2079–2107, 2010, Accessed: Dec. 03, 2026. [Online]. Available: https://jmlr.org/papers/v11/cawley10a.html  
+[64] T. Chen and C. Guestrin, “XGBoost: A scalable tree boosting system,” in *Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining*, New York, NY, USA: ACM, Aug. 2016, pp. 785–794. doi: 10.1145/2939672.2939785.  
+[65] G. Ke *et al.*, “LightGBM: A highly efficient gradient boosting decision tree,” in *Advances in Neural Information Processing Systems 30 (NIPS 2017)*, 2017, pp. 3146–3154. Accessed: Dec. 03, 2026. [Online]. Available: https://proceedings.neurips.cc/paper_files/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html  
+[66] L. Prokhorenkova, G. Gusev, A. Vorobev, A. V. Dorogush, and A. Gulin, “CatBoost: Unbiased boosting with categorical features,” in *Advances in Neural Information Processing Systems 31 (NeurIPS 2018)*, 2018, pp. 6638–6648. Accessed: Dec. 03, 2026. [Online]. Available: https://proceedings.neurips.cc/paper_files/paper/2018/hash/14491b756b3a51daac41c24863285549-Abstract.html  
+[67] D. H. Wolpert, “Stacked generalization,” *Neural Networks*, vol. 5, no. 2, pp. 241–259, 1992, doi: 10.1016/S0893-6080(05)80023-1.  
+[68] H. Ishwaran, U. B. Kogalur, E. H. Blackstone, and M. S. Lauer, “Random survival forests,” *The Annals of Applied Statistics*, vol. 2, no. 3, pp. 841–860, Sep. 2008, doi: 10.1214/08-AOAS169.  
+[69] J. Gama, I. Žliobaitė, A. Bifet, M. Pechenizkiy, and A. Bouchachia, “A survey on concept drift adaptation,” *ACM Computing Surveys*, vol. 46, no. 4, Art. no. 44, pp. 1–37, Apr. 2014, doi: 10.1145/2523813.  
