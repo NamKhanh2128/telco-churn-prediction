@@ -1,5 +1,5 @@
 """
-Prediction logic — loads model + config, runs inference, generates explanation.
+Prediction logic — loads model + D4 policy, runs inference, generates explanation.
 
 Separated from main.py so it can be unit-tested independently.
 """
@@ -14,20 +14,21 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 MODELS_DIR = PROJECT_ROOT / "models"
 MODEL_PATH = MODELS_DIR / "rf_best.joblib"
-CONFIG_PATH = MODELS_DIR / "config.json"
 METADATA_PATH = MODELS_DIR / "metadata.json"
+# D4 top-k policy: copied from results/policy/api_policy.json (python -m src.policy_analysis)
+POLICY_PATH = Path(__file__).resolve().parent / "policy.json"
+_policy = json.loads(POLICY_PATH.read_text(encoding="utf-8"))
 
 # Global state — loaded once at startup
 _pipeline = None
-_config = None
 _metadata = None
 _feature_importance = {}
 _original_columns = None
 
 
 def load_model():
-    """Load the trained pipeline and config. Called once at app startup."""
-    global _pipeline, _config, _metadata, _feature_importance, _original_columns
+    """Load the trained pipeline and metadata. Called once at app startup."""
+    global _pipeline, _metadata, _feature_importance, _original_columns
 
     if not MODEL_PATH.exists():
         raise FileNotFoundError(
@@ -45,15 +46,6 @@ def load_model():
     else:
         _metadata = {}
     _feature_importance = _metadata.get('global_feature_importance', {})
-
-    # Load threshold config
-    if CONFIG_PATH.exists():
-        with open(CONFIG_PATH) as f:
-            _config = json.load(f)
-        print(f"[predict] Threshold: {_config['threshold']}")
-    else:
-        _config = {"threshold": 0.5, "cost_fp": 50, "cost_fn": 500}
-        print(f"[predict] WARNING: config.json not found, using default threshold 0.5")
 
     # Store original column order for SHAP
     # These must match the columns the model was trained on
@@ -95,18 +87,17 @@ def predict_churn(customer_dict: dict) -> dict:
 
     # Predict probability
     proba = _pipeline.predict_proba(df)[:, 1][0]
-    threshold = _config.get('threshold', 0.5)
+    threshold = get_threshold()
 
-    # Decision
-    prediction = "Churn" if proba >= threshold else "No Churn"
-
-    # Risk level
-    if proba >= 0.7:
+    # D4: High = top k% of validation customers, Medium = next k%; only High is flagged Churn,
+    # so the label and the risk level always agree.
+    if proba >= _policy["high_cutoff"]:
         risk_level = "High"
-    elif proba >= threshold:
+    elif proba >= _policy["medium_cutoff"]:
         risk_level = "Medium"
     else:
         risk_level = "Low"
+    prediction = "Churn" if risk_level == "High" else "No Churn"
 
     # Top factors (simplified — using feature importance instead of per-instance SHAP for speed)
     top_factors = _get_top_factors(df, proba)
@@ -206,7 +197,7 @@ def _get_top_factors(customer_df, proba, top_n=5):
 def _generate_recommendation(risk_level, top_factors):
     """Generate actionable recommendation based on risk and factors."""
     if risk_level == "Low":
-        return "Low churn risk. Continue standard service."
+        return "No contact needed. Continue standard service."
 
     factor_names = [f["feature"] for f in top_factors[:3]]
 
@@ -226,19 +217,18 @@ def _generate_recommendation(risk_level, top_factors):
     if not suggestions:
         suggestions.append("proactive retention outreach recommended")
 
+    k = round(_policy["k"] * 100)
     if risk_level == "High":
-        prefix = "HIGH RISK — Immediate action needed: "
+        prefix = f"Contact now (top {k}% churn risk): "
     else:
-        prefix = "Medium risk — Consider: "
+        prefix = f"Monitor (next {k}% churn risk), consider: "
 
     return prefix + "; ".join(suggestions) + "."
 
 
 def get_threshold():
-    """Get current threshold from config."""
-    if _config is None:
-        return 0.5
-    return _config.get("threshold", 0.5)
+    """Probability from which a customer is flagged Churn (the D4 High cutoff)."""
+    return _policy["high_cutoff"]
 
 
 def is_model_loaded():

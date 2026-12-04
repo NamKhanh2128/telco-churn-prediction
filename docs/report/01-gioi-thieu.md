@@ -1,7 +1,7 @@
 # Chương 1. Giới thiệu
 
-> Bản nháp — Hải Anh. Các chỗ `[cần trích dẫn]` cần nguồn trước khi nộp. Các chỗ `[chờ D1]` viết lại sau
-> khi giảng viên chốt bộ dữ liệu chính. Số liệu cập nhật theo tag `v1.0-results`.
+> Bản nháp — Hải Anh. Các chỗ `[cần trích dẫn]` cần nguồn trước khi nộp. Số liệu theo tag `v1.0-results`
+> (§ = mục trong `reports/results_snapshot.md`).
 
 ## 1.1. Bối cảnh
 
@@ -41,15 +41,17 @@ Bài toán có hai khó khăn chính:
    cân bằng. Kiểm tra độ ổn định qua 10 lần chia dữ liệu và kiểm định thống kê sự khác biệt giữa các mô hình.
 3. Giải thích mô hình: đặc trưng nào ảnh hưởng nhiều nhất tới nguy cơ rời mạng, ở mức toàn bộ dữ liệu và
    ở mức từng khách.
-4. Chọn ngưỡng quyết định theo chi phí kinh doanh thay vì dùng mặc định 0,5.
+4. Xây dựng chính sách quyết định thay cho ngưỡng mặc định 0,5: phân tích ngưỡng theo chi phí, và chọn
+   chính sách liên hệ theo ngân sách (top-k) cho demo.
 5. Đóng gói mô hình thành một ứng dụng web demo: nhập thông tin một khách, nhận xác suất rời mạng, các yếu tố
    chính và khuyến nghị chăm sóc.
 
 ## 1.4. Phạm vi
 
 - **Dữ liệu:** 3 bộ dữ liệu công khai: IBM Telco Customer Churn (7.043 khách), Iranian Churn (UCI 563,
-  3.150 khách) và Orange Telecom (3.333 khách). Bộ dữ liệu chính: `[chờ D1]`. Hai bộ còn lại dùng để kiểm
-  tra kết luận có đúng trên dữ liệu khác hay không.
+  3.150 khách) và Orange Telecom (3.333 khách). **IBM Telco là bộ dữ liệu chính**: mô hình demo,
+  phân tích chi tiết và chính sách quyết định đều làm trên IBM. Iranian và Orange dùng để kiểm tra kết
+  luận có đúng trên dữ liệu khác hay không.
 - **Mô hình:** các mô hình học máy cổ điển trên dữ liệu dạng bảng. Không dùng học sâu, không mô hình hóa
   theo chuỗi thời gian vì dữ liệu không có thời điểm cho từng bản ghi.
 - **Chi phí:** chi phí false positive và false negative là giả định có căn cứ, chưa phải số liệu thật của
