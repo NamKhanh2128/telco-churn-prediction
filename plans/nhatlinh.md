@@ -68,6 +68,7 @@
 
 - [ ] **Sau khi D3 chốt:** gửi PR nhỏ cập nhật `COST_FP`, `COST_FN`, `COST_ACTION` trong
   `src/config.py` (**trước 04/12**), rồi báo Nam Khánh (chạy final).
+  - ⏸️ Giữ nguyên trên `v1.0-results` (`COST_FP = 50`, `COST_FN = 500` được báo cáo trích là chi phí giữ chỗ cho §1–§2; 3 kịch bản D3 chạy qua `src/policy_analysis.py`, §10). Chỉ sửa nếu nhóm chạy lại `v1.1-results`.
 - [x] **`src/policy_analysis.py` — phần 3:** độ nhạy theo seed (10 seed chia dữ liệu: mean ± std của
   ngưỡng và savings) và kết quả tại chi phí đã chốt. Viết test trong `tests/test_policy.py`; gửi PR
   **trước 05/12** để Nam Khánh nối vào `src/reproduce.py` trước tag `v1.0-results`.
@@ -99,12 +100,14 @@
   Quỳnh Anh gửi phần hạn chế về dữ liệu.
   - ✅ Bản cuối (05/12): `docs/report/07-2-han-che.md`.
 - [x] Hoàn thiện mục 4.4: bản cuối `docs/report/04-4-danh-gia-nguong.md` (05/12).
-- [ ] Làm 2–3 slide phần ngưỡng/kinh doanh và hạn chế theo khung của Hải Anh.
+- [x] Làm 2–3 slide phần ngưỡng/kinh doanh và hạn chế theo khung của Hải Anh.
+  - ✅ Xong (08/12): `docs/slides/nhatlinh-danh-gia.md` (slide 8, 12, 13, 16; đã khớp `v1.0-results` và mục 7.2 bản cuối).
 
 ### Tuần 4 (14–20/12)
 
 - [x] Review chéo mục 4.1, 4.2, 5.2 (Nam Khánh): `docs/review/nhatlinh-review-4.1-4.2-5.2.md`.
-- [ ] Viết câu trả lời phần mình trong `docs/defense_qa.md`. Tham gia 2 buổi tổng duyệt.
+- [x] Viết câu trả lời phần mình trong `docs/defense_qa.md`: `docs/defense_qa/nhatlinh.md` đã gộp vào `docs/defense_qa.md` (số liệu `v1.0-results`).
+- [ ] Tham gia 2 buổi tổng duyệt.
 
 ## Phụ thuộc
 
