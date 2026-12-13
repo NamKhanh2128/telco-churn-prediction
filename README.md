@@ -16,9 +16,9 @@ with a web form applies the contact policy (D4): contact the 20% of customers wi
 predicted churn risk.
 
 **Status:** results frozen at tag `v1.0-results`; report chapters 1–7 (Vietnamese) in `docs/report/`;
-the demo runs locally and with Docker. It is **not deployed publicly yet**: the chosen platform is
-Hugging Face Spaces with Docker (D5), and there is no public URL. Team plan and decisions D1–D6:
-[`PLAN.md`](PLAN.md).
+the web app is live at <https://canh-bao-roi-mang-production.up.railway.app> (Railway, Docker). The
+plan named Hugging Face Spaces (D5), but Docker Spaces need a paid plan since July 2026; see
+[Deploy](#deploy). Team plan and decisions D1–D6: [`PLAN.md`](PLAN.md).
 
 ## Key results
 
@@ -130,11 +130,18 @@ The API needs the trained model `models/rf_best.joblib` (about 17 MB, not in git
 uvicorn api.main:app --port 8000
 ```
 
-- <http://localhost:8000>: web form. `http://localhost:8000/?sample=high` or `?sample=low` fills in a
-  sample customer (`api/samples.py`) and predicts at once.
+- <http://localhost:8000>: the web app, in three screens.
+  - *Chiến dịch giữ chân*: upload a customer CSV (or use the 1,057 test customers in
+    `frontend/data/khach_hang_mau.csv`, made by `python -m src.make_demo_batch`), choose the contact
+    budget and cost scenario, see the expected net benefit, and export the call list.
+  - *Phân tích khách hàng*: one customer's probability, tier, SHAP factors and retention scenarios.
+    `?sample=high` or `?sample=low` fills in a sample customer (`api/samples.py`) and predicts at once.
+  - *Mô hình*: the model card (`models/model_card.json`, numbers from `reports/results_snapshot.md`).
 - <http://localhost:8000/docs>: interactive API documentation.
 - Endpoints: `GET /health` (model status and the policy in use), `GET /samples`, `POST /predict`
-  (calibrated churn probability, tier, action, `contact` flag, top factors and a recommendation).
+  (calibrated churn probability, tier, action, `contact` flag, SHAP explanation, recommendation;
+  `?explain=false` skips SHAP), `POST /batch` (a `text/csv` body of up to 20,000 customers: scores the
+  valid rows and reports the invalid ones by line), `GET /model-info` (the model card).
 
 With Docker:
 
@@ -142,8 +149,42 @@ With Docker:
 docker compose up --build         # http://localhost:8000
 ```
 
-Compose mounts `./models` read-only, so train the model first. The image uses Python 3.13 and listens
-on `$PORT` (default 8000).
+Compose mounts `./models` read-only, so train the model first. The image uses Python 3.13, installs
+only `requirements-api.txt`, runs as user 1000 and listens on `$PORT` (default 8000).
+
+### Deploy
+
+The image builds from an upload, so both hosts below get the same files:
+`python deploy/stage_app.py <folder>` copies the Dockerfile, `requirements-api.txt`, `src/`, `api/`,
+`frontend/` and the model files into a folder outside the repository (the repository's `.gitignore`
+would hide the model).
+
+**Railway** (live at <https://canh-bao-roi-mang-production.up.railway.app>; Railway builds the
+Dockerfile on its own servers):
+
+```bash
+python deploy/stage_app.py ../canh-bao-roi-mang-deploy
+cd ../canh-bao-roi-mang-deploy
+railway up --new --name canh-bao-roi-mang -y --ci   # first time: new project and service
+railway domain --port 8080                          # public URL; Railway sets PORT=8080
+railway up --ci                                     # later deploys, from the same folder
+```
+
+Once, in the service settings, set *Healthcheck Path* to `/health` so a new deploy only takes
+traffic after the model has loaded (Railway no longer reads `railway.json`).
+
+**Hugging Face Spaces** (Docker Spaces need a paid plan since July 2026; a free account gets
+HTTP 402):
+
+```bash
+pip install huggingface_hub                            # provides the hf command
+hf auth login                                          # once, token with Write permission
+python deploy/huggingface/push_space.py <user>/<space-name>
+```
+
+The script creates the Docker Space and uploads the staged files with
+`deploy/huggingface/README.md` as the Space card; the app is then at
+`https://<user>-<space-name>.hf.space`.
 
 ## Tests
 
@@ -214,8 +255,9 @@ telco-churn-prediction/
 │   └── de-xuat-d3-d4.md          # cost and contact-policy proposal (D3, D4)
 ├── tests/                        # pytest suite
 ├── PLAN.md, plans/, mustdo.md    # team plan, per-member plans, open manual checks
+├── deploy/                      # stage_app.py (files for an upload build), Hugging Face Space card
 ├── Dockerfile, docker-compose.yml
-└── requirements.txt
+└── requirements.txt, requirements-api.txt
 ```
 
 ## Team

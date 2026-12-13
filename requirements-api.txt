@@ -1,0 +1,17 @@
+# Run time of the web app only (Dockerfile, Hugging Face Space): requirements.txt also
+# installs notebooks, plotting and test tools the server never uses.
+# The ML pins are those of requirements.txt (training environment): models/rf_best.joblib
+# only loads reliably with the same scikit-learn/numpy, so change them only together.
+numpy==2.4.3
+pandas==2.3.3
+scikit-learn==1.8.0
+scipy==1.17.1
+joblib==1.5.3
+
+# SHAP explanation of /predict (src/explain.py also imports matplotlib)
+shap==0.52.0
+matplotlib==3.10.8
+
+fastapi==0.141.1
+uvicorn[standard]==0.37.0
+pydantic==2.13.4
