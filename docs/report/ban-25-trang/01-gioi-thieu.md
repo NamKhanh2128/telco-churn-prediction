@@ -40,7 +40,7 @@ thể, đề tài:
    hình;
 3. giải thích mô hình ở mức toàn cục và ở mức từng khách;
 4. thay ngưỡng mặc định 0,5 bằng chính sách quyết định gắn với chi phí và ngân sách liên hệ;
-5. xây dựng ứng dụng web demo: nhập thông tin một khách, nhận xác suất rời mạng, mức rủi ro và gợi ý chăm sóc.
+5. xây dựng ứng dụng web demo: chấm điểm file khách, lập danh sách gọi kèm ưu đãi và lý do của từng khách.
 
 **Phạm vi.** Ba bộ dữ liệu công khai được xử lý và đánh giá riêng, không gộp (chương 3). Theo quyết định D1 của
 nhóm, IBM Telco là bộ chính cho các phân tích sâu và cho demo, vì lớn nhất, có cước tháng bằng tiền

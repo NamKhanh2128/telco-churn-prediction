@@ -30,9 +30,8 @@ một lệnh. Bốn kết luận chính:
 - **Chi phí và nhân quả.** Chi phí ưu đãi, tỉ lệ giữ chân và CLV đều là giả định; chưa có dữ liệu can thiệp để
   đo hiệu quả thật của ưu đãi. SHAP và độ quan trọng đặc trưng chỉ phản ánh tương quan, không phải nguyên nhân.
 - **Công bằng và hệ thống.** Mới kiểm tra hai thuộc tính trên một lần chia, và mô hình vẫn dùng `gender`,
-  `SeniorCitizen` làm đầu vào. Demo hiển thị cùng 5 yếu tố MDI chung cho mọi khách (SHAP từng khách chưa được nối
-  vào API), chưa chặn giá trị phân loại lạ khi gọi API trực tiếp, và chưa có chấm điểm hàng loạt, xác thực người
-  dùng, giám sát mô hình hay địa chỉ công khai.
+  `SeniorCitizen` làm đầu vào. Ưu đãi gợi ý chưa được kiểm chứng bằng can thiệp thật; kết quả cuộc gọi chỉ lưu
+  trên trình duyệt; chưa có xác thực người dùng hay giám sát mô hình.
 
 ## 7.3. Hướng phát triển
 
@@ -40,5 +39,5 @@ một lệnh. Bốn kết luận chính:
   chi phí giả định bằng dữ liệu vận hành và thử nghiệm A/B; mở rộng sang mô hình uplift để đo tác động của ưu đãi.
 - **Mô hình:** đưa `class_weight` vào lưới tinh chỉnh, dùng nested CV, thử SMOTE-NC cho biến phân loại; so sánh
   thêm với XGBoost, LightGBM, CatBoost và Random Survival Forests; kiểm tra công bằng trên `Age Group` của Iranian.
-- **Hệ thống:** triển khai lên Hugging Face Spaces; nối giải thích SHAP từng khách vào `/predict`; siết miền giá
-  trị phân loại trong `api/schemas.py`; bổ sung chấm điểm hàng loạt, ghi log dự đoán và xác thực người dùng.
+- **Hệ thống:** lưu kết quả cuộc gọi về máy chủ để cả nhóm dùng chung và đo tỉ lệ giữ chân thật; nối API với hệ
+  thống CRM; bổ sung xác thực người dùng, ghi log dự đoán và giám sát độ lệch dữ liệu.

@@ -11,6 +11,6 @@ Lợi thế của RF phụ thuộc vào dữ liệu: RF ngang hồi quy logistic
 nghĩa cả năm mô hình còn lại trên Orange (0,835) và ngang KNN, SVM nhân RBF trên Iranian (0,912). Platt scaling
 giảm sai số hiệu chỉnh kỳ vọng của RF trên tập test IBM từ 0,121 xuống 0,029 mà giữ nguyên AP 0,665. Liên hệ
 20% khách rủi ro cao nhất đạt độ chuẩn xác 0,650 và độ phủ 0,518. Mô hình được đóng gói thành ứng dụng web
-demo dùng FastAPI và Docker.
+lập danh sách gọi, dùng FastAPI và Docker.
 
 **Từ khóa:** khách hàng rời mạng, rừng ngẫu nhiên, hiệu chỉnh xác suất, rò rỉ dữ liệu, chính sách top-k.
