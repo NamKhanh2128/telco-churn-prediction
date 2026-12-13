@@ -283,7 +283,7 @@ def load_model():
         _original_columns = list(_metadata['feature_columns'])
 
 
-def predict_churn(customer_dict: dict) -> dict:
+def predict_churn(customer_dict: dict, explain: bool = True) -> dict:
     """
     Run prediction for a single customer.
 
@@ -291,12 +291,15 @@ def predict_churn(customer_dict: dict) -> dict:
     ----------
     customer_dict : dict
         Customer features (from Pydantic model)
+    explain : bool
+        Add the customer's SHAP contributions (about 0.2 s). The demo turns it
+        off for its what-if scenarios, which only need the probability.
 
     Returns
     -------
     dict
         churn_probability, tier, tier_label, action, contact, tier_reason,
-        top_factors, recommendation and the policy that was applied
+        top_factors, explanation, recommendation and the policy that was applied
     """
     if _pipeline is None:
         raise RuntimeError("Model not loaded. Call load_model() first.")
@@ -318,9 +321,41 @@ def predict_churn(customer_dict: dict) -> dict:
         "churn_probability": round(proba, 6),
         **decision,
         "top_factors": _get_top_factors(df),
+        "explanation": _explain(df) if explain else [],
         "recommendation": _generate_recommendation(decision["tier"], customer_dict),
         "policy": policy,
     }
+
+
+EXPLAIN_TOP_N = 6
+
+
+def _explain(customer_df):
+    """The customer's largest SHAP contributions (src/explain.py: explain_customer).
+
+    The explanation is extra information: if SHAP fails, the prediction is still
+    returned, with an empty explanation and a console warning.
+    """
+    try:
+        from src.explain import explain_customer  # imports shap: only when first needed
+
+        return explain_customer(_pipeline, customer_df, top_n=EXPLAIN_TOP_N)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[predict] WARNING: SHAP explanation failed: {type(exc).__name__}: {exc}")
+        return []
+
+
+def predict_many(customers):
+    """Calibrated churn probabilities of many customers (list of dicts), in order."""
+    if _pipeline is None:
+        raise RuntimeError("Model not loaded. Call load_model() first.")
+    df = pd.DataFrame(list(customers)).reindex(columns=_original_columns)
+    return _pipeline.predict_proba(df)[:, 1]
+
+
+def model_version():
+    """Model version recorded in models/metadata.json, if the model is loaded."""
+    return (_metadata or {}).get("model_version") if _pipeline is not None else None
 
 
 def _get_top_factors(customer_df, top_n=5):

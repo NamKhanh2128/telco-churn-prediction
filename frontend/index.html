@@ -1,262 +1,308 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Demo dự đoán khách hàng rời mạng viễn thông: xác suất, mức rủi ro và hành động theo chính sách top-k">
-    <title>Dự đoán khách hàng rời mạng</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%236366f1'/%3E%3Cpath d='M12 13v6M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7' stroke='white' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cảnh báo rời mạng</title>
+<meta name="description" content="Chấm điểm rủi ro rời mạng cho khách hàng viễn thông: lập danh sách liên hệ theo ngân sách, giải thích từng khách và thẻ mô hình.">
+<meta name="theme-color" content="#0b5d63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b5d63'/%3E%3Cpath d='M8 21a10 10 0 0 1 16 0' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3Cpath d='M16 21l5-7' stroke='%23ffb4a8' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
 </head>
-<body data-state="idle">
+<body data-state="idle" data-view="campaign">
 
-    <!-- ─── Header ──────────────────────────────────── -->
-    <header class="header">
-        <div class="header-content">
-            <div class="logo">
-                <svg class="logo-icon" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
-                    <path d="M12 13v8" />
-                    <circle cx="12" cy="11" r="2" />
-                    <path d="M7.8 6.8a6 6 0 0 0 0 8.4M16.2 6.8a6 6 0 0 1 0 8.4" />
-                    <path d="M5 4a10 10 0 0 0 0 14M19 4a10 10 0 0 1 0 14" />
-                </svg>
-                <h1>Dự đoán khách hàng rời mạng</h1>
-            </div>
-            <p class="subtitle">Rừng ngẫu nhiên (Random Forest) đã hiệu chỉnh xác suất · dữ liệu IBM Telco · chính sách liên hệ top-k</p>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#chien-dich" aria-label="Cảnh báo rời mạng, trang chiến dịch">
+      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="8" class="brand-tile"/><path d="M8 21a10 10 0 0 1 16 0" class="brand-arc"/><path d="M16 21l5-7" class="brand-needle"/></svg>
+      <span>Cảnh báo rời mạng</span>
+    </a>
+    <nav class="tabs" aria-label="Màn hình">
+      <a href="#chien-dich" data-tab="campaign">Chiến dịch<span class="wide"> giữ chân</span></a>
+      <a href="#khach-hang" data-tab="customer"><span class="wide">Phân tích khách hàng</span><span class="narrow">Khách hàng</span></a>
+      <a href="#mo-hinh" data-tab="model">Mô hình</a>
+    </nav>
+    <div class="top-right">
+      <span class="status" id="status"><span class="dot"></span><span id="status-text">Đang kết nối</span></span>
+      <a class="api-link" href="/docs" target="_blank" rel="noopener">API</a>
+    </div>
+  </div>
+</header>
+
+<div class="notice" id="notice" role="alert" hidden></div>
+
+<main>
+
+<!-- ─── Chiến dịch giữ chân ─────────────────────────────── -->
+<section class="view" id="view-campaign" aria-labelledby="campaign-title">
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <h1 id="campaign-title">Ai cần được gọi giữ chân trong đợt này?</h1>
+        <p class="lede" id="batch-source">Đang chấm điểm dữ liệu mẫu…</p>
+      </div>
+      <div class="head-actions">
+        <label class="btn primary" for="file-input" id="btn-upload" tabindex="0" role="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>Tải lên CSV
+        </label>
+        <input type="file" id="file-input" accept=".csv,text/csv" hidden>
+        <button type="button" class="btn" id="btn-demo">Dùng dữ liệu mẫu</button>
+        <a class="btn ghost" href="/static/data/khach_hang_mau.csv" download="khach_hang_mau.csv" id="btn-template">Tải file mẫu</a>
+      </div>
+    </div>
+
+    <div class="batch-errors" id="batch-errors" hidden></div>
+
+    <div class="kpis" id="kpis">
+      <div class="kpi"><span class="kpi-l">Khách được chấm điểm</span><strong id="kpi-n">—</strong><span class="kpi-s" id="kpi-n-s"></span></div>
+      <div class="kpi"><span class="kpi-l">Dự kiến rời mạng</span><strong id="kpi-churn">—</strong><span class="kpi-s" id="kpi-churn-s"></span></div>
+      <div class="kpi"><span class="kpi-l">Cước tháng có nguy cơ mất</span><strong id="kpi-rev">—</strong><span class="kpi-s" id="kpi-rev-s"></span></div>
+      <div class="kpi accent"><span class="kpi-l">Mức rủi ro cao</span><strong id="kpi-high">—</strong><span class="kpi-s" id="kpi-high-s"></span></div>
+    </div>
+
+    <section class="panel planner" aria-labelledby="plan-title">
+      <div class="plan-grid">
+      <div class="plan-controls">
+        <h2 id="plan-title">Ngân sách liên hệ</h2>
+        <div class="budget">
+          <label for="budget-range">Liên hệ <strong id="budget-pct">20%</strong> khách có xác suất cao nhất</label>
+          <input type="range" id="budget-range" min="1" max="100" step="1" value="20">
+          <div class="budget-n">
+            <label for="budget-n">Số khách</label>
+            <input type="number" id="budget-n" min="0" step="1" inputmode="numeric">
+            <button type="button" class="link" id="btn-best">Đặt theo lợi ích cao nhất</button>
+          </div>
         </div>
-    </header>
+        <div class="scenario">
+          <span class="field-l" id="scenario-l">Kịch bản chi phí</span>
+          <div class="seg" role="group" aria-labelledby="scenario-l" id="scenario-seg"></div>
+          <div class="cost-inputs">
+            <label for="cost-offer">Chi phí ưu đãi / khách (USD)<input type="number" id="cost-offer" min="0" step="1"></label>
+            <label for="cost-miss">Giá trị giữ được / khách rời (USD)<input type="number" id="cost-miss" min="0" step="0.01"></label>
+          </div>
+        </div>
+        <div class="outcome" id="outcome">
+          <div><span>Khách rời nằm trong danh sách</span><strong id="out-caught">—</strong><em id="out-caught-s"></em></div>
+          <div><span>Tỉ lệ trúng dự kiến</span><strong id="out-prec">—</strong><em>trên số khách được gọi</em></div>
+          <div><span>Chi phí ưu đãi</span><strong id="out-cost">—</strong><em id="out-cost-s"></em></div>
+          <div class="net"><span>Lợi ích ròng dự kiến</span><strong id="out-net">—</strong><em id="out-net-s"></em></div>
+        </div>
+      </div>
+      <figure class="chart-fig">
+        <figcaption>Lợi ích ròng dự kiến (USD) theo tỉ lệ khách được gọi <span class="hint">· bấm vào biểu đồ để chọn ngân sách</span></figcaption>
+        <div class="chart grow" id="chart-net" role="img" aria-label="Lợi ích ròng dự kiến theo tỉ lệ khách được liên hệ"></div>
+        <p class="note">Lợi ích ròng = số khách rời dự kiến trong danh sách × giá trị giữ được − số khách gọi × chi phí ưu đãi. Ước tính từ xác suất đã hiệu chỉnh: trên dữ liệu mẫu, top 20% có 145 khách rời dự kiến, thực tế 142. Chi phí là giả định của kịch bản, không phải số đo thực tế.</p>
+      </figure>
+      </div>
+    </section>
 
-    <!-- ─── Main ────────────────────────────────────── -->
-    <main class="container layout">
+    <section class="panel dist" aria-labelledby="dist-title">
+      <div class="dist-grid">
+        <div>
+          <h2 id="dist-title">Phân bố rủi ro</h2>
+          <p class="sub" id="dist-sub">Số khách theo xác suất rời mạng; ba vùng là ba mức rủi ro của chính sách.</p>
+          <div class="chart tall" id="chart-dist" role="img" aria-label="Biểu đồ phân bố xác suất rời mạng"></div>
+        </div>
+        <div class="dist-side">
+          <h3>Số khách theo mức rủi ro</h3>
+          <div class="tier-split" id="tier-split"></div>
+          <p class="note">Mức rủi ro theo hai mốc cắt cố định của chính sách, chọn trên tập validation. Danh sách gọi lấy những khách có xác suất cao nhất trong file, đúng bằng ngân sách đã chọn.</p>
+        </div>
+      </div>
+    </section>
 
-        <!-- Form Section -->
-        <section class="card form-card" id="form-section">
-            <div class="card-head">
-                <h2 class="card-title">Thông tin khách hàng</h2>
-                <div class="sample-buttons" role="group" aria-label="Điền khách mẫu">
-                    <button type="button" class="btn-sample sample-high" id="btn-sample-high" data-sample="high">Khách mẫu rủi ro cao</button>
-                    <button type="button" class="btn-sample sample-low" id="btn-sample-low" data-sample="low">Khách mẫu rủi ro thấp</button>
-                </div>
-            </div>
-            <form id="predict-form">
+    <section class="panel list-panel" aria-labelledby="list-title">
+      <div class="list-head">
+        <div>
+          <h2 id="list-title">Danh sách ưu tiên</h2>
+          <p class="sub">Xếp theo xác suất rời mạng. Bấm một khách để xem giải thích và kịch bản giữ chân.</p>
+        </div>
+        <button type="button" class="btn primary" id="btn-export">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>Xuất danh sách liên hệ
+        </button>
+      </div>
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="Lọc danh sách" id="filter-seg"></div>
+        <label class="search" for="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input type="search" id="search" placeholder="Tìm mã khách hàng" autocomplete="off"></label>
+      </div>
+      <div class="scroll">
+        <table class="stack list" id="list">
+          <thead><tr><th>Hạng</th><th>Mã khách hàng</th><th>Xác suất rời mạng</th><th>Mức rủi ro</th><th>Hợp đồng</th><th class="num">Thâm niên</th><th class="num">Cước tháng</th><th>Trong danh sách gọi</th></tr></thead>
+          <tbody id="list-body"></tbody>
+        </table>
+      </div>
+      <div class="pager" id="pager"></div>
+    </section>
+  </div>
+  <div class="drop" id="drop" hidden><div>Thả file CSV để chấm điểm</div></div>
+</section>
 
-                <!-- Row 1: Demographics -->
-                <div class="form-section-label">Nhân khẩu học</div>
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label for="gender"><span class="label-text">Giới tính</span><span class="col-name">gender</span></label>
-                        <select id="gender" name="gender" required>
-                            <option value="Male">Nam</option>
-                            <option value="Female">Nữ</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="SeniorCitizen"><span class="label-text">Người cao tuổi</span><span class="col-name">SeniorCitizen</span></label>
-                        <select id="SeniorCitizen" name="SeniorCitizen" required>
-                            <option value="0">Không</option>
-                            <option value="1">Có</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="Partner"><span class="label-text">Có bạn đời</span><span class="col-name">Partner</span></label>
-                        <select id="Partner" name="Partner" required>
-                            <option value="Yes">Có</option>
-                            <option value="No">Không</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="Dependents"><span class="label-text">Có người phụ thuộc</span><span class="col-name">Dependents</span></label>
-                        <select id="Dependents" name="Dependents" required>
-                            <option value="No">Không</option>
-                            <option value="Yes">Có</option>
-                        </select>
-                    </div>
-                </div>
+<!-- ─── Phân tích khách hàng ─────────────────────────────── -->
+<section class="view" id="view-customer" aria-labelledby="customer-title" hidden>
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <button type="button" class="link back" id="btn-back" hidden>← Quay lại danh sách</button>
+        <h1 id="customer-title">Phân tích một khách hàng</h1>
+        <p class="lede" id="customer-lede">Nhập hồ sơ hoặc chọn khách mẫu, rồi bấm Phân tích.</p>
+      </div>
+      <div class="head-actions" role="group" aria-label="Điền khách mẫu">
+        <button type="button" class="btn" data-sample="high" id="btn-sample-high">Khách mẫu rủi ro cao</button>
+        <button type="button" class="btn" data-sample="low" id="btn-sample-low">Khách mẫu rủi ro thấp</button>
+      </div>
+    </div>
 
-                <!-- Row 2: Account -->
-                <div class="form-section-label">Hợp đồng và thanh toán</div>
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label for="tenure"><span class="label-text">Số tháng sử dụng</span><span class="col-name">tenure</span></label>
-                        <input type="number" id="tenure" name="tenure" min="0" max="72" value="12" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="Contract"><span class="label-text">Loại hợp đồng</span><span class="col-name">Contract</span></label>
-                        <select id="Contract" name="Contract" required>
-                            <option value="Month-to-month">Theo tháng</option>
-                            <option value="One year">1 năm</option>
-                            <option value="Two year">2 năm</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="PaperlessBilling"><span class="label-text">Hóa đơn điện tử</span><span class="col-name">PaperlessBilling</span></label>
-                        <select id="PaperlessBilling" name="PaperlessBilling" required>
-                            <option value="Yes">Có</option>
-                            <option value="No">Không</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="PaymentMethod"><span class="label-text">Phương thức thanh toán</span><span class="col-name">PaymentMethod</span></label>
-                        <select id="PaymentMethod" name="PaymentMethod" required>
-                            <option value="Electronic check">Séc điện tử</option>
-                            <option value="Mailed check">Séc gửi qua bưu điện</option>
-                            <option value="Bank transfer (automatic)">Chuyển khoản tự động</option>
-                            <option value="Credit card (automatic)">Thẻ tín dụng tự động</option>
-                        </select>
-                    </div>
-                </div>
+    <div class="grid-customer">
+      <form class="panel form" id="predict-form" novalidate>
+        <h2>Hồ sơ khách hàng</h2>
+        <fieldset>
+          <legend>Hợp đồng và cước</legend>
+          <div class="fields">
+            <label for="tenure"><span class="label-text">Thâm niên (tháng)</span><input type="number" id="tenure" name="tenure" min="0" max="1200" value="12" required></label>
+            <label for="MonthlyCharges"><span class="label-text">Cước hằng tháng (USD)</span><input type="number" id="MonthlyCharges" name="MonthlyCharges" min="0" step="0.01" value="75.50" required></label>
+            <label for="Contract"><span class="label-text">Loại hợp đồng</span><select id="Contract" name="Contract"><option value="Month-to-month">Theo tháng</option><option value="One year">1 năm</option><option value="Two year">2 năm</option></select></label>
+            <label for="PaymentMethod"><span class="label-text">Thanh toán</span><select id="PaymentMethod" name="PaymentMethod"><option value="Electronic check">Séc điện tử</option><option value="Mailed check">Séc gửi bưu điện</option><option value="Bank transfer (automatic)">Chuyển khoản tự động</option><option value="Credit card (automatic)">Thẻ tín dụng tự động</option></select></label>
+            <label for="PaperlessBilling"><span class="label-text">Hóa đơn điện tử</span><select id="PaperlessBilling" name="PaperlessBilling"><option value="Yes">Có</option><option value="No">Không</option></select></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Dịch vụ</legend>
+          <div class="fields">
+            <label for="InternetService"><span class="label-text">Internet</span><select id="InternetService" name="InternetService"><option value="Fiber optic">Cáp quang</option><option value="DSL">DSL</option><option value="No">Không dùng</option></select></label>
+            <label for="PhoneService"><span class="label-text">Điện thoại</span><select id="PhoneService" name="PhoneService"><option value="Yes">Có</option><option value="No">Không</option></select></label>
+            <label for="MultipleLines"><span class="label-text">Nhiều đường dây</span><select id="MultipleLines" name="MultipleLines"><option value="No">Không</option><option value="Yes">Có</option><option value="No phone service">Không có điện thoại</option></select></label>
+            <label for="OnlineSecurity"><span class="label-text">Bảo mật trực tuyến</span><select id="OnlineSecurity" name="OnlineSecurity"><option value="No">Không</option><option value="Yes">Có</option><option value="No internet service">Không có Internet</option></select></label>
+            <label for="TechSupport"><span class="label-text">Hỗ trợ kỹ thuật</span><select id="TechSupport" name="TechSupport"><option value="No">Không</option><option value="Yes">Có</option><option value="No internet service">Không có Internet</option></select></label>
+            <label for="OnlineBackup"><span class="label-text">Sao lưu trực tuyến</span><select id="OnlineBackup" name="OnlineBackup"><option value="No">Không</option><option value="Yes">Có</option><option value="No internet service">Không có Internet</option></select></label>
+            <label for="DeviceProtection"><span class="label-text">Bảo vệ thiết bị</span><select id="DeviceProtection" name="DeviceProtection"><option value="No">Không</option><option value="Yes">Có</option><option value="No internet service">Không có Internet</option></select></label>
+            <label for="StreamingTV"><span class="label-text">Truyền hình trực tuyến</span><select id="StreamingTV" name="StreamingTV"><option value="No">Không</option><option value="Yes">Có</option><option value="No internet service">Không có Internet</option></select></label>
+            <label for="StreamingMovies"><span class="label-text">Phim trực tuyến</span><select id="StreamingMovies" name="StreamingMovies"><option value="No">Không</option><option value="Yes">Có</option><option value="No internet service">Không có Internet</option></select></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Nhân khẩu học</legend>
+          <div class="fields">
+            <label for="gender"><span class="label-text">Giới tính</span><select id="gender" name="gender"><option value="Female">Nữ</option><option value="Male">Nam</option></select></label>
+            <label for="SeniorCitizen"><span class="label-text">Người cao tuổi</span><select id="SeniorCitizen" name="SeniorCitizen"><option value="0">Không</option><option value="1">Có</option></select></label>
+            <label for="Partner"><span class="label-text">Có vợ/chồng</span><select id="Partner" name="Partner"><option value="Yes">Có</option><option value="No">Không</option></select></label>
+            <label for="Dependents"><span class="label-text">Có người phụ thuộc</span><select id="Dependents" name="Dependents"><option value="No">Không</option><option value="Yes">Có</option></select></label>
+          </div>
+        </fieldset>
+        <button type="submit" class="btn primary wide" id="btn-predict"><span class="btn-text">Phân tích</span><span class="btn-loading" hidden>Đang tính…</span></button>
+      </form>
 
-                <!-- Row 3: Services -->
-                <div class="form-section-label">Dịch vụ</div>
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label for="PhoneService"><span class="label-text">Dịch vụ điện thoại</span><span class="col-name">PhoneService</span></label>
-                        <select id="PhoneService" name="PhoneService" required>
-                            <option value="Yes">Có</option>
-                            <option value="No">Không</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="MultipleLines"><span class="label-text">Nhiều đường dây</span><span class="col-name">MultipleLines</span></label>
-                        <select id="MultipleLines" name="MultipleLines" required>
-                            <option value="No">Không</option>
-                            <option value="Yes">Có</option>
-                            <option value="No phone service">Không dùng điện thoại</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="InternetService"><span class="label-text">Dịch vụ Internet</span><span class="col-name">InternetService</span></label>
-                        <select id="InternetService" name="InternetService" required>
-                            <option value="Fiber optic">Cáp quang</option>
-                            <option value="DSL">DSL</option>
-                            <option value="No">Không dùng</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="OnlineSecurity"><span class="label-text">Bảo mật trực tuyến</span><span class="col-name">OnlineSecurity</span></label>
-                        <select id="OnlineSecurity" name="OnlineSecurity" required>
-                            <option value="No">Không</option>
-                            <option value="Yes">Có</option>
-                            <option value="No internet service">Không dùng Internet</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="OnlineBackup"><span class="label-text">Sao lưu trực tuyến</span><span class="col-name">OnlineBackup</span></label>
-                        <select id="OnlineBackup" name="OnlineBackup" required>
-                            <option value="No">Không</option>
-                            <option value="Yes">Có</option>
-                            <option value="No internet service">Không dùng Internet</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="DeviceProtection"><span class="label-text">Bảo vệ thiết bị</span><span class="col-name">DeviceProtection</span></label>
-                        <select id="DeviceProtection" name="DeviceProtection" required>
-                            <option value="No">Không</option>
-                            <option value="Yes">Có</option>
-                            <option value="No internet service">Không dùng Internet</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="TechSupport"><span class="label-text">Hỗ trợ kỹ thuật</span><span class="col-name">TechSupport</span></label>
-                        <select id="TechSupport" name="TechSupport" required>
-                            <option value="No">Không</option>
-                            <option value="Yes">Có</option>
-                            <option value="No internet service">Không dùng Internet</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="StreamingTV"><span class="label-text">Truyền hình trực tuyến</span><span class="col-name">StreamingTV</span></label>
-                        <select id="StreamingTV" name="StreamingTV" required>
-                            <option value="No">Không</option>
-                            <option value="Yes">Có</option>
-                            <option value="No internet service">Không dùng Internet</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="StreamingMovies"><span class="label-text">Phim trực tuyến</span><span class="col-name">StreamingMovies</span></label>
-                        <select id="StreamingMovies" name="StreamingMovies" required>
-                            <option value="No">Không</option>
-                            <option value="Yes">Có</option>
-                            <option value="No internet service">Không dùng Internet</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- Row 4: Charges. TotalCharges is not asked: the deployed model does not use it. -->
-                <div class="form-section-label">Cước</div>
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label for="MonthlyCharges"><span class="label-text">Cước hằng tháng (USD)</span><span class="col-name">MonthlyCharges</span></label>
-                        <input type="number" id="MonthlyCharges" name="MonthlyCharges" min="0" step="0.01" value="75.50" required>
-                    </div>
-                </div>
-
-                <button type="submit" class="btn-predict" id="btn-predict">
-                    <span class="btn-text">Dự đoán</span>
-                    <span class="btn-loading" hidden>Đang tính...</span>
-                </button>
-            </form>
+      <div class="result-col">
+        <section class="panel empty" id="result-empty">
+          <h2>Kết quả</h2>
+          <p>Chọn một khách mẫu hoặc nhập hồ sơ rồi bấm Phân tích.</p>
         </section>
-
-        <!-- Result column -->
-        <aside class="result-column">
-
-            <div class="notice-banner" id="notice-banner" hidden></div>
-
-            <div class="error-banner" id="error-banner" role="alert" hidden>
-                <span id="error-text"></span>
+        <section class="panel result" id="result" aria-live="polite" hidden>
+          <p class="stale" id="stale-note" hidden>Hồ sơ đã thay đổi. Bấm Phân tích để cập nhật.</p>
+          <div class="hero">
+            <div>
+              <span class="hero-l">Xác suất rời mạng</span>
+              <strong class="hero-v" id="probability-value">—</strong>
             </div>
+            <div class="hero-r">
+              <span class="badge" id="risk-badge">—</span>
+              <span class="action" id="action-text">—</span>
+            </div>
+          </div>
+          <div class="scale" id="scale" aria-hidden="true">
+            <div class="scale-bar"><span class="z low"></span><span class="z medium"></span><span class="z high"></span><i class="marker" id="scale-marker"></i></div>
+            <div class="scale-ticks" id="scale-ticks"></div>
+          </div>
+          <p class="reason" id="tier-reason">—</p>
 
-            <!-- Before the first prediction -->
-            <section class="card placeholder-card" id="placeholder-section">
-                <h2 class="card-title">Kết quả</h2>
-                <p>Chọn một khách mẫu hoặc nhập thông tin khách, rồi bấm <strong>Dự đoán</strong>.</p>
-            </section>
+          <div class="block">
+            <h3>Vì sao mô hình đánh giá như vậy</h3>
+            <div class="contrib-legend"><span class="up">Đẩy rủi ro lên</span><span class="down">Kéo rủi ro xuống</span></div>
+            <div class="contrib" id="contrib"></div>
+            <p class="note">Đóng góp SHAP của từng yếu tố vào điểm của rừng ngẫu nhiên trước bước hiệu chỉnh xác suất. Đây là mối liên hệ mô hình học được từ dữ liệu, không phải nguyên nhân rời mạng.</p>
+          </div>
 
-            <!-- Result Section (hidden until a prediction) -->
-            <section class="card result-card" id="result-section" aria-live="polite" hidden>
+          <div class="block">
+            <h3>Kịch bản giữ chân</h3>
+            <div class="whatif" id="whatif"></div>
+            <p class="note">Xác suất mô hình dự đoán nếu hồ sơ thay đổi như vậy, giữ nguyên cước. Mô hình không đo tác động thật của ưu đãi; dùng để chọn hướng trao đổi với khách.</p>
+          </div>
 
-                <div class="result-header">
-                    <span class="probability-label">Xác suất rời mạng</span>
-                    <span class="probability-value" id="probability-value">—</span>
-                    <span class="risk-badge" id="risk-badge">—</span>
-                    <div class="action-text" id="action-text">—</div>
-                    <p class="tier-reason" id="tier-reason">—</p>
-                    <p class="stale-note" id="stale-note" hidden>Thông tin khách đã thay đổi. Bấm Dự đoán để cập nhật kết quả.</p>
-                </div>
+          <div class="block">
+            <h3>Đề xuất</h3>
+            <p class="reco" id="recommendation-text">—</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</section>
 
-                <!-- Top Factors -->
-                <div class="factors-section" id="factors-section">
-                    <h3>Yếu tố mô hình dựa vào nhiều nhất</h3>
-                    <p class="section-note">Xếp theo độ quan trọng chung của mô hình (giống nhau cho mọi khách), kèm giá trị của khách này. Đây là mối liên hệ mô hình học được, không phải nguyên nhân rời mạng.</p>
-                    <div class="factors-list" id="factors-list"></div>
-                </div>
+<!-- ─── Mô hình ──────────────────────────────────────────── -->
+<section class="view" id="view-model" aria-labelledby="model-title" hidden>
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <h1 id="model-title">Mô hình đang chạy</h1>
+        <p class="lede" id="model-lede">Đang tải thẻ mô hình…</p>
+      </div>
+    </div>
+    <div class="kpis" id="model-kpis"></div>
+    <div class="grid-2">
+      <section class="panel" aria-labelledby="cmp-title">
+        <h2 id="cmp-title">So với các mô hình khác</h2>
+        <p class="sub">AP (diện tích dưới đường Precision–Recall) trên tập test, trung bình ± độ lệch chuẩn qua 10 lần chia dữ liệu.</p>
+        <div class="bars" id="cmp-bars"></div>
+      </section>
+      <section class="panel" aria-labelledby="policy-title">
+        <h2 id="policy-title">Chính sách liên hệ top-k trên tập test</h2>
+        <p class="sub">Liên hệ k% khách có xác suất cao nhất; mốc cắt chọn trên tập validation.</p>
+        <div class="kbars" id="k-bars"></div>
+        <div class="legend"><span><i class="sw prec"></i>Precision: tỉ lệ trúng trong số khách được gọi</span><span><i class="sw rec"></i>Recall: tỉ lệ khách rời được gọi tới</span></div>
+      </section>
+      <section class="panel" aria-labelledby="data-title">
+        <h2 id="data-title">Dữ liệu và huấn luyện</h2>
+        <dl class="facts" id="facts"></dl>
+      </section>
+      <section class="panel" aria-labelledby="lim-title">
+        <h2 id="lim-title">Giới hạn cần biết</h2>
+        <ul class="limits" id="limits"></ul>
+      </section>
+      <section class="panel" aria-labelledby="tiers-title">
+        <h2 id="tiers-title">Ba mức rủi ro</h2>
+        <div class="tiers" id="policy-legend"></div>
+        <p class="sub" id="policy-note"></p>
+      </section>
+      <section class="panel" aria-labelledby="api-title">
+        <h2 id="api-title">Tích hợp qua API</h2>
+        <p class="sub">Hệ thống CRM gọi API để chấm điểm một khách hoặc cả một file. Tài liệu đầy đủ ở <a href="/docs" target="_blank" rel="noopener">/docs</a>.</p>
+        <ul class="endpoints">
+          <li><code>POST /predict</code> một khách: xác suất, mức rủi ro, giải thích</li>
+          <li><code>POST /batch</code> file CSV: điểm của từng khách</li>
+          <li><code>GET /model-info</code> thẻ mô hình này</li>
+          <li><code>GET /health</code> trạng thái và chính sách đang dùng</li>
+        </ul>
+        <div class="code"><div class="code-head"><span>Chấm điểm một file từ dòng lệnh</span><button type="button" class="copy" id="btn-copy">Sao chép</button></div><pre id="curl">curl -X POST \
+  {origin}/batch \
+  -H "Content-Type: text/csv" \
+  --data-binary @khach_hang.csv</pre></div>
+      </section>
+    </div>
+  </div>
+</section>
 
-                <!-- Recommendation -->
-                <div class="recommendation-section" id="recommendation-section">
-                    <h3>Gợi ý</h3>
-                    <p id="recommendation-text">—</p>
-                    <p class="section-note">Gợi ý theo luật đơn giản trên thông tin của khách, không phải tác động đã đo được của ưu đãi.</p>
-                </div>
-            </section>
+</main>
 
-            <!-- Contact policy (from /health, refreshed by every prediction) -->
-            <section class="card policy-card" id="policy-card">
-                <h3>Chính sách liên hệ <span class="heading-note">(p: xác suất rời mạng)</span></h3>
-                <div class="policy-legend" id="policy-legend"></div>
-                <p class="section-note" id="policy-note">Đang tải chính sách...</p>
-            </section>
-        </aside>
+<footer class="foot">
+  <div class="wrap">
+    <p>Nguyên mẫu của đồ án IT3190, Nhóm 3. Mô hình huấn luyện trên dữ liệu mẫu IBM Telco Customer Churn; file tải lên chỉ được xử lý trong bộ nhớ, không lưu lại.</p>
+    <p><a href="https://github.com/NamKhanh2128/telco-churn-prediction" target="_blank" rel="noopener">Mã nguồn</a> · <a href="/docs" target="_blank" rel="noopener">Tài liệu API</a></p>
+  </div>
+</footer>
 
-    </main>
-
-    <!-- Footer -->
-    <footer class="footer">
-        <p>Nguyên mẫu cho đồ án môn học · Dữ liệu IBM Telco Customer Churn · Tài liệu API: <a href="/docs">/docs</a></p>
-    </footer>
-
-    <script src="/static/app.js"></script>
+<div class="tip" id="tip" hidden></div>
+<script src="/static/app.js"></script>
 </body>
 </html>
