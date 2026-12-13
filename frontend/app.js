@@ -1,12 +1,12 @@
 "use strict";
 /**
- * Cảnh báo rời mạng: web app of the churn API.
+ * Cảnh báo rời mạng: web app of the churn API, on the Tabler 1.7.5 theme (frontend/vendor/tabler).
  *
  * Three screens (hash routes; the old #chien-dich and #khach-hang still work):
- *   #danh-sach  score a customer file (POST /batch, CSV or Excel). The finding and the call plan
- *               sit on top; below, the call list and the selected customer side by side, like an
- *               inbox: what to offer, what to say, why, and the call outcome with a note (kept in
- *               localStorage per file, with undo). Excel export of the call list.
+ *   #danh-sach  score a customer file (POST /batch, CSV or Excel). Stat cards, the call plan with
+ *               the share of churners reached, the call progress; below, the call list and the
+ *               selected customer side by side: what to offer, what to say, why, and the call
+ *               outcome with a note (kept in localStorage per file, with undo). Excel export.
  *   #kiem-tra   one customer: every change re-scores at once (POST /predict).
  *   #mo-hinh    what the model does, in business terms, with the technical card folded away.
  *
@@ -20,7 +20,7 @@
   const PAGE = 50;
   const PCT_DIGITS = 2; // cutoffs on the model screen, as in the tier reason of the API
   const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const narrow = window.matchMedia("(max-width: 960px)");
+  const narrow = window.matchMedia("(max-width: 991.98px)");
 
   // ─── Formatting (Vietnamese: 1.057 and 0,665) ─────────────────────
   const nf0 = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 });
@@ -31,7 +31,7 @@
   const money = (x) => Number(x).toFixed(2).replace(".", ",");
   const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
-  const TIERS = ["high", "medium", "low"];
+  const TIER_COLOR = { high: "red", medium: "yellow", low: "green" };
   const DEFAULT_TIERS = { high: "Cao", medium: "Trung bình", low: "Thấp" };
   const DEFAULT_ACTIONS = { high: "Nên liên hệ", medium: "Theo dõi", low: "Không cần liên hệ" };
   const CONTRACT_VI = { "Month-to-month": "Theo tháng", "One year": "1 năm", "Two year": "2 năm" };
@@ -50,10 +50,10 @@
     online_security: "Tặng bảo mật trực tuyến", auto_payment: "Thanh toán tự động",
   };
   const OUTCOMES = [
-    { id: "kept", label: "Đồng ý ở lại", done: true },
-    { id: "later", label: "Hẹn gọi lại", done: false },
-    { id: "noanswer", label: "Không nghe máy", done: false },
-    { id: "lost", label: "Vẫn muốn rời", done: true },
+    { id: "kept", label: "Đồng ý ở lại", done: true, color: "green" },
+    { id: "later", label: "Hẹn gọi lại", done: false, color: "azure" },
+    { id: "noanswer", label: "Không nghe máy", done: false, color: "secondary" },
+    { id: "lost", label: "Vẫn muốn rời", done: true, color: "red" },
   ];
   const OUTCOME = Object.fromEntries(OUTCOMES.map((o) => [o.id, o]));
   const MODEL_NAMES = {
@@ -77,6 +77,7 @@
 
   // ─── DOM helpers ───────────────────────────────────────────────────
   const $ = (sel) => document.querySelector(sel);
+  const SVGNS = "http://www.w3.org/2000/svg";
   function h(tag, props, ...kids) {
     const node = document.createElement(tag);
     for (const [key, value] of Object.entries(props || {})) {
@@ -88,15 +89,24 @@
     for (const kid of kids.flat()) if (kid != null && kid !== false) node.append(kid instanceof Node ? kid : String(kid));
     return node;
   }
-  const SVGNS = "http://www.w3.org/2000/svg";
   function sv(tag, attrs, text) {
     const node = document.createElementNS(SVGNS, tag);
     for (const [key, value] of Object.entries(attrs || {})) node.setAttribute(key, value);
     if (text != null) node.textContent = text;
     return node;
   }
+  function icon(name, cls = "") {
+    const node = sv("svg", { class: `icon ${cls}`.trim(), "aria-hidden": "true" });
+    node.append(sv("use", { href: `#i-${name}` }));
+    return node;
+  }
   const tierLabel = (tier) => S.policy?.tiers?.[tier]?.label || DEFAULT_TIERS[tier];
   const tierAction = (tier) => S.policy?.tiers?.[tier]?.action || DEFAULT_ACTIONS[tier];
+  const status = (tier, text) => h("span", { class: `status status-${TIER_COLOR[tier]}` },
+    h("span", { class: "status-dot" }), text ?? `Nguy cơ ${tierLabel(tier).toLowerCase()}`);
+  const bar = (value, color, cls = "progress-sm") => h("div", { class: `progress ${cls}` },
+    h("div", { class: `progress-bar bg-${color}`, style: `width:${(Math.max(0, Math.min(1, value)) * 100).toFixed(1)}%`, role: "presentation" }));
+  const initials = (id) => (String(id).replace(/[^A-Za-z]/g, "").slice(0, 2) || String(id).slice(-2)).toUpperCase();
 
   // Number that rolls briefly from what it shows to its new value.
   function countTo(el, to, fmt) {
@@ -105,7 +115,7 @@
     if (REDUCED || from === to || !Number.isFinite(from)) { el._cur = to; el.textContent = fmt(to); return; }
     const t0 = performance.now();
     const step = (t) => {
-      const k = Math.min(1, (t - t0) / 380);
+      const k = Math.min(1, (t - t0) / 420);
       el._cur = from + (to - from) * (1 - (1 - k) ** 3);
       el.textContent = fmt(el._cur);
       if (k < 1) el._raf = requestAnimationFrame(step);
@@ -142,17 +152,22 @@
     box.hidden = !message;
   }
   let toastTimer = 0;
+  let toastUndo = null;
+  const toastBox = $("#toast");
   function toast(message, undo) {
-    const box = $("#toast");
-    box.replaceChildren(h("span", null, message));
-    if (undo) box.append(h("button", { type: "button", onclick: () => { box.hidden = true; undo(); } }, "Hoàn tác"));
-    box.hidden = false;
-    box.classList.remove("in");
-    void box.offsetWidth;
-    box.classList.add("in");
+    $("#toast-msg").textContent = message;
+    toastUndo = undo || null;
+    $("#toast-undo").hidden = !undo;
+    toastBox.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { box.hidden = true; }, undo ? 6000 : 3000);
+    toastTimer = setTimeout(() => toastBox.classList.remove("show"), undo ? 6000 : 3000);
   }
+  $("#toast-undo").addEventListener("click", () => {
+    toastBox.classList.remove("show");
+    const undo = toastUndo;
+    toastUndo = null;
+    undo?.();
+  });
   function download(bytes, name, type) {
     const link = h("a", { href: URL.createObjectURL(new Blob([bytes], { type })), download: name });
     document.body.append(link);
@@ -173,6 +188,7 @@
     tip.style.top = `${Math.min(event.clientY + 16, window.innerHeight - tip.offsetHeight - 8)}px`;
   }
   const hideTip = () => { tip.hidden = true; };
+  const modalOpen = () => Boolean(document.querySelector(".modal.show"));
 
   function loadJson(key) {
     try { return JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch { return {}; }
@@ -200,15 +216,6 @@
     if (s.length) return capitalize(s.slice(0, 2).join(" · "));
     return `Hợp đồng ${(CONTRACT_VI[c.Contract] || c.Contract).toLowerCase()} · đã dùng ${num(c.tenure)} tháng`;
   }
-  function profileLine(c) {
-    return [
-      `Hợp đồng ${(CONTRACT_VI[c.Contract] || c.Contract).toLowerCase()}`,
-      c.tenure === 0 ? "khách mới trong tháng" : `đã dùng ${num(c.tenure)} tháng`,
-      `${money(c.MonthlyCharges)} USD/tháng`,
-      (PAYMENT_VI[c.PaymentMethod] || c.PaymentMethod).toLowerCase(),
-      c.InternetService === "No" ? "không dùng Internet" : `Internet ${(INTERNET_VI[c.InternetService] || c.InternetService).toLowerCase()}`,
-    ].join(" · ");
-  }
   function factsOf(c) {
     const addons = ADDONS.filter((a) => c[a] === "Yes").map((a) => ADDON_VI[a]);
     const person = [c.gender === "Female" ? "Nữ" : "Nam", Number(c.SeniorCitizen) === 1 ? "từ 65 tuổi" : null,
@@ -221,7 +228,7 @@
       ["Internet", INTERNET_VI[c.InternetService] || c.InternetService],
       ["Dịch vụ cộng thêm", c.InternetService === "No" ? "Không có" : addons.length ? capitalize(addons.join(", ")) : "Chưa dùng"],
       ["Điện thoại cố định", c.PhoneService === "Yes" ? (c.MultipleLines === "Yes" ? "Nhiều đường dây" : "Một đường dây") : "Không dùng"],
-      ["Khách hàng", person.join(", ")],
+      ["Khách hàng", capitalize(person.join(", "))],
     ];
   }
 
@@ -275,16 +282,10 @@
     if (S.policy && !el._ticks) {
       el._ticks = true;
       const ticks = S.policy.fallback ? [["high", S.policy.high_cutoff]] : [["medium", S.policy.medium_cutoff], ["high", S.policy.high_cutoff]];
-      for (const [t, at] of ticks) el.append(h("span", { class: "tick", style: `left:${(at * 100).toFixed(2)}%` }, h("span", null, tierLabel(t))));
+      for (const [t, at] of ticks) el.append(h("span", { class: "tick", style: `left:${(at * 100).toFixed(2)}%` }, h("span", null, `Mức ${tierLabel(t).toLowerCase()}`)));
     }
-    el._fill.className = `t-${tier}`;
+    el._fill.className = `bg-${TIER_COLOR[tier]}`;
     el._fill.style.width = `${(p * 100).toFixed(1)}%`;
-  }
-
-  function beforeAfter(label, value, cls) {
-    return h("div", { class: "ba" }, h("span", null, label),
-      h("span", { class: "bar" }, h("i", { class: cls, style: `width:${(value * 100).toFixed(1)}%` })),
-      h("span", { class: "num" }, pct(value)));
   }
 
   // offers: every offer from /predict (null while it loads); known: the best offer of the batch row
@@ -293,46 +294,57 @@
     const best = offers ? (offers[0] && offers[0].change <= -0.01 ? offers[0] : null) : known;
     const parts = [];
     if (best) {
-      parts.push(h("div", { class: "offer-best" }, h("b", null, best.label),
-        h("p", null, `Nguy cơ ước tính giảm từ ${pct(p)} xuống ${pct(best.churn_probability)}.`),
-        beforeAfter("Hiện tại", p, `t-${tier}`), beforeAfter("Nếu đồng ý", best.churn_probability, "after")));
+      const drop = Math.round((p - best.churn_probability) * 100);
+      parts.push(h("div", { class: "border rounded-3 p-3 offer-best" },
+        h("div", { class: "d-flex align-items-start gap-2 mb-1" }, h("strong", null, best.label), h("span", { class: "badge bg-green-lt ms-auto text-nowrap" }, `−${drop} điểm`)),
+        h("div", { class: "text-secondary small mb-2" }, `Nguy cơ ước tính giảm từ ${pct(p)} xuống ${pct(best.churn_probability)} nếu khách đồng ý.`),
+        h("div", { class: "ba mb-1" }, h("span", null, "Hiện tại"), bar(p, TIER_COLOR[tier]), h("span", { class: "num" }, pct(p))),
+        h("div", { class: "ba" }, h("span", null, "Nếu đồng ý"), bar(best.churn_probability, "green"), h("span", { class: "num" }, pct(best.churn_probability)))));
     } else if (best === null) {
-      parts.push(h("p", null, offers && !offers.length
+      parts.push(h("div", { class: "text-secondary" }, offers && !offers.length
         ? "Khách đã có hợp đồng 2 năm, thanh toán tự động và các gói hỗ trợ: danh mục không còn ưu đãi nào để thử."
         : "Không ưu đãi nào trong danh mục làm giảm rõ nguy cơ của khách này."));
     }
     if (offers) {
       const others = offers.filter((o) => o !== best);
       if (others.length) {
-        parts.push(h("p", { class: "small" }, "Ưu đãi khác"), h("ul", { class: "others" }, others.map((o) => h("li", null,
-          h("span", null, o.label), h("span", null, `còn ${pct(o.churn_probability)}`)))));
+        parts.push(h("div", { class: "subheader mt-3 mb-1" }, "Ưu đãi khác"), h("div", null, others.map((o) => h("div", { class: "offer-other" },
+          h("span", null, o.label), h("span", { class: "text-secondary text-nowrap num" }, `còn ${pct(o.churn_probability)}`)))));
       }
-      parts.push(h("p", { class: "small" }, "Ước tính của mô hình nếu khách nhận ưu đãi, chưa phải kết quả đo thực tế."));
+      parts.push(h("div", { class: "text-secondary small mt-2" }, "Ước tính của mô hình nếu khách nhận ưu đãi, chưa phải kết quả đo thực tế."));
     } else {
-      parts.push(h("p", { class: "small loading" }, best === undefined ? "Đang tính các ưu đãi…" : "Đang tính các ưu đãi khác…"));
+      parts.push(h("div", { class: "text-secondary small mt-2" }, h("span", { class: "spinner-border spinner-border-sm me-2" }), best === undefined ? "Đang tính các ưu đãi…" : "Đang tính các ưu đãi khác…"));
     }
     el.replaceChildren(...parts);
     return best;
   }
 
   function renderWhy(el, explanation, c) {
-    if (!explanation) { el.replaceChildren(h("p", { class: "loading" }, "Đang phân tích lý do…")); return; }
-    if (!explanation.length) { el.replaceChildren(h("p", { class: "muted" }, "Chưa có giải thích cho khách này.")); return; }
+    if (!explanation) {
+      el.replaceChildren(h("div", { class: "placeholder-glow" }, [8, 6, 7, 5].map((w) => h("span", { class: `placeholder col-${w} d-block mb-2` }))));
+      return;
+    }
+    if (!explanation.length) { el.replaceChildren(h("div", { class: "text-secondary" }, "Chưa có giải thích cho khách này.")); return; }
     const max = Math.max(...explanation.map((f) => Math.abs(f.contribution))) || 1;
-    const group = (title, list, cls) => (list.length ? h("div", null, h("h4", null, title), list.map((f) => h("div", { class: "why-row" },
-      h("span", null, factorText(f.feature, f.value, c)),
-      h("span", { class: "why-bar", "aria-hidden": "true" }, h("i", { class: cls, style: `width:${((Math.abs(f.contribution) / max) * 100).toFixed(1)}%` }))))) : null);
-    el.replaceChildren(h("div", { class: "why" },
-      group("Làm tăng nguy cơ", explanation.filter((f) => f.contribution > 0), "up"),
-      group("Làm giảm nguy cơ", explanation.filter((f) => f.contribution <= 0), "down")),
-    h("p", { class: "small" }, "Yếu tố ảnh hưởng nhiều nhất tới điểm của khách theo mô hình; là mối liên hệ học từ dữ liệu, không phải nguyên nhân chắc chắn."));
+    // Several model inputs can read the same ("Không dùng Internet"): show each sentence once.
+    const seen = new Set();
+    const factors = explanation.map((f) => ({ ...f, text: factorText(f.feature, f.value, c) }))
+      .filter((f) => !seen.has(f.text) && seen.add(f.text));
+    const group = (title, list, color) => (list.length ? h("div", { class: "why-group" }, h("div", { class: "subheader mb-1" }, title), list.map((f) => h("div", { class: "why-row" },
+      h("span", null, f.text), bar(Math.abs(f.contribution) / max, color)))) : null);
+    el.replaceChildren(...[
+      group("Làm tăng nguy cơ", factors.filter((f) => f.contribution > 0), "red"),
+      group("Làm giảm nguy cơ", factors.filter((f) => f.contribution <= 0), "green"),
+      h("div", { class: "text-secondary small mt-2" }, "Yếu tố ảnh hưởng nhiều nhất tới điểm của khách theo mô hình; là mối liên hệ học từ dữ liệu, không phải nguyên nhân chắc chắn."),
+    ].filter(Boolean));
   }
 
   function renderScript(el, c, best) {
-    el.replaceChildren(...callScript(c, best).map((text) => h("li", null, h("label", null, h("input", { type: "checkbox" }), h("span", null, text)))));
+    el.replaceChildren(...callScript(c, best).map((text) => h("label", { class: "form-check" },
+      h("input", { class: "form-check-input", type: "checkbox" }), h("span", { class: "form-check-label" }, text))));
   }
   function renderFacts(el, c) {
-    el.replaceChildren(...factsOf(c).flatMap(([k, v]) => [h("dt", null, k), h("dd", null, v)]));
+    el.replaceChildren(...factsOf(c).map(([k, v]) => h("div", { class: "datagrid-item" }, h("div", { class: "datagrid-title" }, k), h("div", { class: "datagrid-content" }, v))));
   }
 
   async function explainCustomer(c) {
@@ -352,14 +364,24 @@
   function route() {
     const view = ROUTES[location.hash.slice(1)] || "list";
     for (const name of ["list", "check", "model"]) $(`#view-${name}`).hidden = name !== view;
-    document.querySelectorAll(".nav a").forEach((a) => {
-      if (a.dataset.tab === view) a.setAttribute("aria-current", "page");
-      else a.removeAttribute("aria-current");
+    document.querySelectorAll(".navbar-nav .nav-item[data-tab]").forEach((li) => {
+      const on = li.dataset.tab === view;
+      const link = li.querySelector(".nav-link");
+      li.classList.toggle("active", on);
+      link.classList.toggle("active", on);
+      if (on) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
     });
+    const menu = $("#navbar-menu");
+    if (menu.classList.contains("show")) window.tabler?.Collapse?.getOrCreateInstance(menu).hide();
     document.body.dataset.view = view;
+    $("#c-mini").hidden = true;
     hideTip();
     if (view !== "list") closePane();
-    if (view === "list" && !S.loaded) loadDemo();
+    if (view === "list") {
+      if (!S.loaded) loadDemo();
+      else requestAnimationFrame(drawGain);
+    }
     if (view === "check" && !S.checkShown) {
       S.checkShown = true;
       fillSample("high").catch((e) => notice(e.message));
@@ -397,6 +419,7 @@
   $("#btn-upload").addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); }
   });
+  $("#btn-demo").addEventListener("click", () => loadDemo());
 
   async function sampleCsv() {
     if (S.sampleCsv) return S.sampleCsv;
@@ -438,8 +461,10 @@
     S.loaded = true; // an upload from another screen must not also load the sample
     await ready;
     const upload = $("#btn-upload");
+    upload.classList.add("btn-loading");
     upload.setAttribute("aria-disabled", "true");
     $("#btn-export").disabled = true;
+    $("#btn-demo").disabled = true;
     $("#file-info").textContent = `Đang chấm điểm ${name}…`;
     try {
       const result = await getJson("/batch", { method: "POST", headers: { "Content-Type": type }, body });
@@ -450,8 +475,10 @@
       $("#file-info").textContent = S.rows.length ? "Không chấm được file mới; đang giữ kết quả trước đó." : "Chưa có dữ liệu. Tải file khách hàng lên để bắt đầu.";
       notice(`Không chấm điểm được ${name}: ${e.message}`);
     } finally {
+      upload.classList.remove("btn-loading");
       upload.removeAttribute("aria-disabled");
       $("#btn-export").disabled = false;
+      $("#btn-demo").disabled = false;
     }
   }
 
@@ -475,16 +502,11 @@
     S.dataKey = `${demo ? "demo" : name}:${rows.length}`;
     S.calls = allCalls[S.dataKey] || {};
 
-    const info = $("#file-info");
-    if (demo) {
-      info.replaceChildren(`Đang xem dữ liệu mẫu: ${num(rows.length)} khách của bộ IBM Telco. `,
-        h("button", { type: "button", class: "link", onclick: () => fileInput.click() }, "Tải file của bạn"), " để chấm điểm khách thật.");
-    } else {
-      const time = new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
-      const parts = [`${name}: ${num(body.n_scored)} khách, chấm điểm lúc ${time}`];
-      if (body.ignored_columns?.length) parts.push(`bỏ qua cột ${body.ignored_columns.join(", ")}`);
-      info.replaceChildren(`${parts.join(" · ")}. `, h("button", { type: "button", class: "link", onclick: () => loadDemo() }, "Xem dữ liệu mẫu"));
-    }
+    const time = new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+    const parts = [demo ? `Dữ liệu mẫu IBM Telco · ${num(rows.length)} khách` : `${name} · ${num(body.n_scored)} khách`, `chấm điểm lúc ${time}`];
+    if (body.ignored_columns?.length) parts.push(`bỏ qua cột ${body.ignored_columns.join(", ")}`);
+    $("#file-info").textContent = parts.join(" · ");
+    $("#btn-demo").hidden = demo;
     renderBatchErrors(body);
 
     S.filter = "list";
@@ -492,7 +514,6 @@
     S.limit = PAGE;
     S.cur = null;
     $("#search").value = "";
-    $("#reach").hidden = !rows.length;
     const saved = prefs.budgets[S.dataKey];
     setBudget(Number.isFinite(saved) ? saved : Math.round(rows.length * (S.policy?.k || 0.2)), false);
     if (rows.length && !narrow.matches) select(S.visible[0] || rows[0]);
@@ -507,8 +528,8 @@
     }
     const more = body.n_errors > body.errors.length ? h("li", null, `… và ${num(body.n_errors - body.errors.length)} dòng khác.`) : null;
     box.replaceChildren(h("details", null,
-      h("summary", null, `${num(body.n_errors)} dòng không chấm được và đã bị bỏ qua (bấm để xem)`),
-      h("ul", null, body.errors.map((e) => h("li", null, `Dòng ${e.row}${e.customer_id ? ` (${e.customer_id})` : ""}: ${e.message}`)), more)));
+      h("summary", { class: "fw-medium" }, `${num(body.n_errors)} dòng không chấm được và đã bị bỏ qua (bấm để xem)`),
+      h("ul", { class: "mt-2 mb-0" }, body.errors.map((e) => h("li", null, `Dòng ${e.row}${e.customer_id ? ` (${e.customer_id})` : ""}: ${e.message}`)), more)));
     box.hidden = false;
   }
 
@@ -519,10 +540,9 @@
   planRange.addEventListener("input", () => setBudget(Number(planRange.value)));
   $("#plan-minus").addEventListener("click", () => setBudget(S.budgetN - 10));
   $("#plan-plus").addEventListener("click", () => setBudget(S.budgetN + 10));
-  $("#plan-presets").addEventListener("click", (e) => {
-    const button = e.target.closest("button");
-    if (!button || !S.rows.length) return;
-    const share = button.dataset.share;
+  $("#plan-presets").addEventListener("change", (e) => {
+    if (!S.rows.length) return;
+    const share = e.target.value;
     setBudget(share === "best" ? bestBudget().n : Math.round(Number(share) * S.rows.length));
   });
 
@@ -545,7 +565,6 @@
     planInput.max = total;
     planRange.max = total;
     planRange.value = S.budgetN;
-    planRange.style.setProperty("--fill", `${total ? (S.budgetN / total) * 100 : 0}%`);
     if (save && S.dataKey) {
       prefs.budgets[S.dataKey] = S.budgetN;
       saveJson(PREFS_KEY, prefs);
@@ -561,50 +580,108 @@
     const n = S.budgetN;
     const N = S.rows.length;
     const caught = S.cum[n];
-    $("#headline").textContent = !N ? "Chưa có khách nào được chấm điểm"
-      : n === 0 ? "Chọn số khách tổng đài gọi được trong đợt này"
-        : `Gọi ${num(n)} khách đầu danh sách để gặp khoảng ${num(caught)} trong ${num(S.totalP)} người sắp rời mạng`;
-    $("#lede").textContent = N ? `File có ${num(N)} khách; khoảng ${usd(S.totalRev)} cước mỗi tháng có thể mất theo những người rời đi. Người có nguy cơ cao nhất đứng đầu danh sách.` : "";
     const share = S.totalP ? caught / S.totalP : 0;
-    $("#reach-got").style.width = `${(share * 100).toFixed(1)}%`;
-    $("#reach-bar").setAttribute("aria-label", `Danh sách gọi tới ${pct(share)} số khách sắp rời`);
-    $("#reach-l").replaceChildren("Được gọi tới: ", h("b", null, pct(share)), " số khách sắp rời");
-    $("#reach-r").replaceChildren("Không được gọi tới: ", h("b", null, pct(1 - share)));
-    countTo($("#fig-hit"), n ? caught / n : 0, (v) => (n ? pct(v) : "—"));
+    countTo($("#st-n"), N, (v) => `${num(v)} khách`);
+    $("#st-n-s").textContent = N ? `khoảng ${num(S.totalP)} người có thể rời mạng` : "khách trong file";
+    countTo($("#st-rev"), S.totalRev, usd);
+    countTo($("#st-hit"), n ? caught / n : 0, (v) => (n ? `${pct(v)} gọi trúng` : "—"));
+    $("#st-hit-s").textContent = n ? `trong ${num(n)} khách được gọi` : "chưa chọn gọi khách nào";
     const net = netOf(n);
-    const netEl = $("#fig-net");
+    const netEl = $("#st-net");
     countTo(netEl, net, usd);
     netEl.classList.toggle("neg", net < 0);
     const scenario = S.scenarios.find((x) => x.offer_cost === S.offer && x.miss_cost === S.miss);
-    $("#assume").textContent = scenario ? `Theo giả định chi phí “${scenario.label.toLowerCase()}” của báo cáo.` : `Theo giả định chi phí tự nhập (ưu đãi ${usd(S.offer)} mỗi khách).`;
-    renderPresets();
-  }
-  function renderPresets() {
+    $("#st-net-s").textContent = `lợi ích ước tính, giả định ${scenario ? scenario.label.toLowerCase() : "tự nhập"}`;
+    $("#nav-n").textContent = n ? num(n) : "";
+
+    const head = $("#headline");
+    if (!N) head.textContent = "Chưa có khách nào được chấm điểm.";
+    else if (!n) head.textContent = "Chọn số khách tổng đài gọi được trong đợt này.";
+    else head.replaceChildren("Gọi ", h("b", null, `${num(n)} khách`), " đầu danh sách để gặp khoảng ", h("b", null, `${num(caught)} trong ${num(S.totalP)}`),
+      " người sắp rời mạng, tức ", h("b", { class: "text-primary" }, pct(share)), " số khách sắp rời.");
+    $("#plan-share").textContent = N ? `Bằng ${pct(n / N)} số khách trong file; người có nguy cơ cao nhất được gọi trước.` : "";
     const best = bestBudget().n;
-    for (const button of $("#plan-presets").children) {
-      const share = button.dataset.share;
-      const n = share === "best" ? best : Math.round(Number(share) * S.rows.length);
-      if (share === "best") {
-        button.textContent = S.rows.length ? `Có lợi nhất (${num(best)})` : "Có lợi nhất";
-        button.title = `Gọi ${num(best)} khách: lợi ích ước tính cao nhất với giả định chi phí hiện tại`;
-      }
-      button.setAttribute("aria-pressed", String(S.rows.length > 0 && n === S.budgetN));
+    $("#preset-best").textContent = N ? `Có lợi nhất (${num(best)})` : "Có lợi nhất";
+    for (const input of $("#plan-presets").querySelectorAll("input")) {
+      const target = input.value === "best" ? best : Math.round(Number(input.value) * N);
+      input.checked = N > 0 && target === n;
     }
+    drawGain();
   }
+
+  // Share of the expected churners reached by calling the first i customers (cumulative gains),
+  // against calling at random (the diagonal).
+  function drawGain() {
+    const box = $("#chart-gain");
+    const W = box.clientWidth;
+    const H = box.clientHeight;
+    const n = S.rows.length;
+    if (!W || !n || !S.totalP) return;
+    const svg = sv("svg", { viewBox: `0 0 ${W} ${H}` });
+    const L = 38, R = 10, T = 10, B = 22;
+    const x = (i) => L + (i / n) * (W - L - R);
+    const y = (v) => T + (1 - v) * (H - T - B);
+    const gain = (i) => S.cum[i] / S.totalP;
+    for (const v of [0, 0.25, 0.5, 0.75, 1]) {
+      svg.append(sv("line", { class: "grid", x1: L, x2: W - R, y1: y(v), y2: y(v) }));
+      svg.append(sv("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end" }, pct(v)));
+    }
+    for (const s of [0, 0.5, 1]) svg.append(sv("text", { x: x(s * n), y: H - 4, "text-anchor": s === 0 ? "start" : s === 1 ? "end" : "middle" }, `${num(s * n)} khách`));
+    const stride = Math.max(1, Math.ceil(n / 300));
+    const pts = [];
+    for (let i = 0; i <= n; i += stride) pts.push(i);
+    if (pts[pts.length - 1] !== n) pts.push(n);
+    const d = pts.map((i, k) => `${k ? "L" : "M"}${x(i).toFixed(1)},${y(gain(i)).toFixed(1)}`).join("");
+    svg.append(sv("path", { class: "area", d: `${d}L${x(n)},${y(0)}L${x(0)},${y(0)}Z` }));
+    svg.append(sv("line", { class: "rand", x1: x(0), y1: y(0), x2: x(n), y2: y(1) }));
+    svg.append(sv("path", { class: "line", d }));
+    const b = S.budgetN;
+    // Direct label of the model curve, above it and clear of the budget marker.
+    const i1 = [0.4, 0.62, 0.25].map((s) => Math.round(n * s)).find((i) => x(b) < x(i) - 100 || x(b) > x(i) + 6) ?? Math.round(n * 0.4);
+    svg.append(sv("text", { class: "lab model", x: x(i1) - 4, y: y(gain(i1)) - 10, "text-anchor": "end" }, "Theo danh sách"));
+    svg.append(sv("text", { class: "lab", x: x(n * 0.62) + 8, y: y(0.62) + 18 }, "Gọi ngẫu nhiên"));
+    const right = x(b) > W * 0.78;
+    svg.append(sv("line", { class: "now", x1: x(b), x2: x(b), y1: T, y2: H - B }));
+    svg.append(sv("circle", { class: "now-dot", cx: x(b), cy: y(gain(b)), r: 5 }));
+    svg.append(sv("text", { class: "now-lab", x: x(b) + (right ? -9 : 9), y: y(gain(b)) + 18, "text-anchor": right ? "end" : "start" }, pct(gain(b))));
+    const cross = sv("line", { class: "cross", y1: T, y2: H - B, visibility: "hidden" });
+    svg.append(cross);
+    const hit = sv("rect", { class: "hit", x: L, y: T, width: W - L - R, height: H - T - B });
+    const at = (event) => {
+      const rect = svg.getBoundingClientRect();
+      const px = ((event.clientX - rect.left) / rect.width) * W;
+      return Math.max(0, Math.min(n, Math.round(((px - L) / (W - L - R)) * n)));
+    };
+    hit.addEventListener("pointermove", (event) => {
+      const i = at(event);
+      cross.setAttribute("x1", x(i));
+      cross.setAttribute("x2", x(i));
+      cross.setAttribute("visibility", "visible");
+      showTip(event, [`Gọi ${num(i)} khách (${pct(i / n)} số khách)`, `Theo mô hình: gặp ${pct(gain(i))} số khách sắp rời`, `Gọi ngẫu nhiên: khoảng ${pct(i / n)}`, "Bấm để chọn mức này"]);
+    });
+    hit.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); hideTip(); });
+    hit.addEventListener("click", (event) => setBudget(at(event)));
+    svg.append(hit);
+    box.replaceChildren(svg);
+  }
+  new ResizeObserver(() => drawGain()).observe($("#chart-gain"));
 
   // ─── Cost assumptions dialog ───────────────────────────────────────
   const costs = $("#costs");
-  $("#btn-costs").addEventListener("click", () => {
-    costs.showModal();
-    costChanged();
-  });
+  costs.addEventListener("shown.bs.modal", () => costChanged());
   $("#cost-offer").addEventListener("input", (e) => { S.offer = Math.max(0, Number(e.target.value) || 0); costChanged(true); });
   $("#cost-miss").addEventListener("input", (e) => { S.miss = Math.max(0, Number(e.target.value) || 0); costChanged(true); });
+  $("#scenario-seg").addEventListener("change", (e) => {
+    const s = S.scenarios.find((x) => x.id === e.target.value);
+    if (!s) return;
+    S.offer = s.offer_cost;
+    S.miss = s.miss_cost;
+    costChanged(true);
+  });
   function renderScenarios() {
-    $("#scenario-seg").replaceChildren(...S.scenarios.map((s) => h("button", {
-      type: "button", "data-id": s.id,
-      onclick: () => { S.offer = s.offer_cost; S.miss = s.miss_cost; costChanged(true); },
-    }, s.label)));
+    $("#scenario-seg").replaceChildren(...S.scenarios.map((s) => h("label", { class: "form-selectgroup-item" },
+      h("input", { type: "radio", name: "scenario", value: s.id, class: "form-selectgroup-input" }),
+      h("span", { class: "form-selectgroup-label" }, s.label))));
     costChanged();
   }
   function costChanged(save = false) {
@@ -613,7 +690,7 @@
     if (document.activeElement !== offer) offer.value = S.offer;
     if (document.activeElement !== miss) miss.value = S.miss;
     const match = S.scenarios.find((s) => s.offer_cost === S.offer && s.miss_cost === S.miss);
-    for (const b of $("#scenario-seg").children) b.setAttribute("aria-pressed", String(b.dataset.id === match?.id));
+    for (const input of $("#scenario-seg").querySelectorAll("input")) input.checked = input.value === match?.id;
     if (save) {
       prefs.offer = S.offer;
       prefs.miss = S.miss;
@@ -621,14 +698,13 @@
     }
     if (!S.rows.length) return;
     renderSummary();
-    drawNet();
+    if (costs.classList.contains("show")) drawNet();
     const best = bestBudget();
     const line = $("#best-line");
     if (best.n === S.budgetN) line.textContent = `Số khách đang chọn (${num(S.budgetN)}) cho lợi ích cao nhất: ${usd(best.net)}.`;
     else line.replaceChildren(`Lợi ích cao nhất khi gọi ${num(best.n)} khách: ${usd(best.net)}. `,
-      h("button", { type: "button", class: "link", onclick: () => { setBudget(best.n); costChanged(); } }, `Gọi ${num(best.n)} khách`));
+      h("button", { type: "button", class: "btn btn-sm btn-outline-success ms-1", onclick: () => { setBudget(best.n); costChanged(); } }, `Chọn ${num(best.n)} khách`));
   }
-  costs.addEventListener("click", (e) => { if (e.target === costs || e.target.closest("[data-close]")) costs.close(); });
 
   function niceStep(span, count) {
     const raw = span / Math.max(1, count);
@@ -643,7 +719,7 @@
     const n = S.rows.length;
     if (!W || !n) return;
     const svg = sv("svg", { viewBox: `0 0 ${W} ${H}` });
-    const L = 48, R = 8, T = 12, B = 24;
+    const L = 56, R = 8, T = 14, B = 22;
     const stride = Math.max(1, Math.ceil(n / 300));
     const pts = [];
     for (let i = 0; i <= n; i += stride) pts.push([i, netOf(i)]);
@@ -696,8 +772,7 @@
     svg.append(hit);
     box.replaceChildren(svg);
   }
-  const netObserver = new ResizeObserver(() => { if (costs.open) drawNet(); });
-  netObserver.observe($("#chart-net"));
+  new ResizeObserver(() => { if (costs.classList.contains("show")) drawNet(); }).observe($("#chart-net"));
 
   // ─── Call list ─────────────────────────────────────────────────────
   const outcomeOf = (r) => S.calls[r.customer_id]?.o;
@@ -714,11 +789,11 @@
     }
     const filters = [["list", "Danh sách gọi", S.budgetN], ["todo", "Còn phải gọi", todo]];
     if (later || S.filter === "later") filters.push(["later", "Hẹn gọi lại", later]);
-    filters.push(["all", "Tất cả khách", S.rows.length]);
-    $("#filters").replaceChildren(...filters.map(([id, label, count]) => h("button", {
-      type: "button", "aria-pressed": String(S.filter === id),
+    filters.push(["all", "Tất cả", S.rows.length]);
+    $("#filters").replaceChildren(...filters.map(([id, label, count]) => h("li", { class: "nav-item" }, h("button", {
+      type: "button", class: `nav-link${S.filter === id ? " active" : ""}`, "data-filter": id, "aria-pressed": String(S.filter === id),
       onclick: () => { S.filter = id; S.limit = PAGE; renderFilters(); renderList(); },
-    }, label, h("span", { class: "n" }, num(count)))));
+    }, label, h("span", { class: `badge ${S.filter === id ? "bg-primary text-white" : "bg-secondary-lt"}` }, num(count))))));
   }
 
   function visibleRows() {
@@ -731,21 +806,30 @@
     });
   }
 
-  function rowEl(r) {
+  function outcomeCell(r) {
     const entry = S.calls[r.customer_id];
     const o = OUTCOME[entry?.o];
+    return [o ? h("span", { class: `badge bg-${o.color}-lt` }, o.label)
+      : h("span", { class: "text-secondary" }, r.rank <= S.budgetN ? "Chưa gọi" : "Ngoài danh sách"),
+    entry?.note ? h("div", { class: "text-secondary small o-note", title: entry.note }, entry.note) : null];
+  }
+
+  function rowEl(r) {
     const pick = () => select(r, { open: true });
     return h("tr", {
       tabindex: 0, "data-id": r.customer_id, class: S.cur === r ? "sel" : null, onclick: pick,
       onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } },
     },
     h("td", { class: "c-rank" }, num(r.rank)),
-    h("td", { class: "c-who" }, h("b", null, r.customer_id), h("small", null, r.line)),
-    h("td", { class: "c-risk" }, h("span", { class: `risk-n ${r.tier}` }, pct(r.p)), h("span", { class: "risk-w" }, tierLabel(r.tier)),
-      h("span", { class: "mini", "aria-hidden": "true" }, h("i", { class: `t-${r.tier}`, style: `width:${(r.p * 100).toFixed(1)}%` }))),
-    h("td", { class: "c-offer" }, r.offer ? [OFFER_SHORT[r.offer.code] || r.offer.label, h("small", null, `nguy cơ còn ${pct(r.offer.churn_probability)}`)] : h("span", { class: "muted" }, "—")),
-    h("td", { class: "c-out" }, o ? h("span", { class: `o o-${o.id}` }, o.label) : h("span", { class: "o o-none" }, r.rank <= S.budgetN ? "Chưa gọi" : "Ngoài danh sách"),
-      entry?.note ? h("small", { class: "o-note", title: entry.note }, entry.note) : null));
+    h("td", { class: "c-who" }, h("div", { class: "d-flex align-items-center" },
+      h("span", { class: `avatar avatar-sm me-2 flex-shrink-0 bg-${TIER_COLOR[r.tier]}-lt`, "aria-hidden": "true" }, initials(r.customer_id)),
+      h("div", { class: "flex-fill", style: "min-width:0" }, h("div", { class: "fw-medium num" }, r.customer_id), h("div", { class: "text-secondary small who-line" }, r.line)))),
+    h("td", { class: "c-risk" }, h("div", { class: "d-flex align-items-center gap-2" }, h("span", { class: "fw-bold num" }, pct(r.p)), status(r.tier, tierLabel(r.tier))),
+      bar(r.p, TIER_COLOR[r.tier])),
+    h("td", { class: "c-offer" }, r.offer
+      ? [h("div", null, OFFER_SHORT[r.offer.code] || r.offer.label), h("div", { class: "text-secondary small" }, `nguy cơ còn ${pct(r.offer.churn_probability)}`)]
+      : h("span", { class: "text-secondary" }, "—")),
+    h("td", { class: "c-out" }, outcomeCell(r)));
   }
 
   function renderList() {
@@ -756,16 +840,17 @@
       const empty = !S.rows.length ? "Chưa có dữ liệu."
         : S.query ? `Không có khách nào có mã chứa “${S.query}”.`
           : S.filter === "todo" && S.budgetN ? "Đã gọi xong cả danh sách. Xuất Excel để báo cáo kết quả."
-            : S.budgetN === 0 && S.filter !== "all" ? "Chưa chọn gọi khách nào. Nhập số khách tổng đài gọi được ở phía trên."
+            : S.budgetN === 0 && S.filter !== "all" ? "Chưa chọn gọi khách nào. Nhập số khách tổng đài gọi được ở phần Kế hoạch gọi."
               : "Không có khách nào.";
-      body.replaceChildren(h("tr", { class: "empty" }, h("td", { colspan: 5 }, empty)));
+      body.replaceChildren(h("tr", { class: "empty-row" }, h("td", { colspan: 5 }, empty)));
     } else {
       body.replaceChildren(...slice.map(rowEl));
     }
     const left = rows.length - slice.length;
+    $("#list-count").textContent = rows.length ? `Hiển thị ${num(slice.length)} trong ${num(rows.length)} khách` : "";
     const more = $("#more");
     more.hidden = left <= 0;
-    more.textContent = `Xem thêm ${num(Math.min(PAGE, left))} khách (còn ${num(left)})`;
+    more.textContent = `Xem thêm ${num(Math.min(PAGE, left))} khách`;
   }
 
   function renderProgress() {
@@ -775,9 +860,15 @@
       const o = outcomeOf(S.rows[i]);
       if (o) { counts[o] += 1; done += 1; }
     }
-    $("#progress-text").textContent = `Đã có kết quả ${num(done)} / ${num(S.budgetN)} khách`;
-    $("#progress-bar").style.width = `${S.budgetN ? (done / S.budgetN) * 100 : 0}%`;
-    $("#progress-detail").textContent = OUTCOMES.filter((o) => counts[o.id]).map((o) => `${num(counts[o.id])} ${o.label.toLowerCase()}`).join(" · ");
+    const total = S.budgetN;
+    countTo($("#progress-done"), done, num);
+    $("#progress-total").textContent = `/ ${num(total)} khách đã có kết quả`;
+    $("#progress-pct").textContent = total ? pct(done / total) : "";
+    $("#progress-bar").replaceChildren(...OUTCOMES.filter((o) => counts[o.id]).map((o) => h("div", {
+      class: `progress-bar bg-${o.color}`, style: `width:${((counts[o.id] / total) * 100).toFixed(2)}%`, title: `${o.label}: ${num(counts[o.id])}`,
+    })));
+    $("#progress-list").replaceChildren(...OUTCOMES.map((o) => h("div", { class: "row-o" },
+      h("span", { class: `status-dot status-${o.color}` }), o.label, h("b", null, num(counts[o.id])))));
     $("#progress-reset").hidden = !Object.keys(S.calls).length;
   }
   $("#progress-reset").addEventListener("click", () => {
@@ -850,10 +941,7 @@
     if (file) uploadFile(file);
   });
 
-  // File guide and the Excel template (header and 20 customers of the sample file).
-  const guide = $("#guide");
-  $("#btn-guide").addEventListener("click", () => guide.showModal());
-  guide.addEventListener("click", (e) => { if (e.target === guide || e.target.closest("[data-close]")) guide.close(); });
+  // The Excel template (header and 20 customers of the sample file), from the file guide.
   $("#btn-template").addEventListener("click", async () => {
     try {
       const lines = (await sampleCsv()).trim().split(/\r?\n/);
@@ -887,10 +975,12 @@
     if (!pane.classList.contains("open")) return;
     pane.classList.remove("open");
     document.body.classList.remove("lock");
-    document.querySelector(`#list-body tr[data-id="${CSS.escape(S.cur?.customer_id || "")}"]`)?.focus({ preventScroll: false });
+    document.querySelector(`#list-body tr[data-id="${CSS.escape(S.cur?.customer_id || "")}"]`)?.focus();
   }
   $("#pane-close").addEventListener("click", closePane);
-  narrow.addEventListener("change", () => { if (!narrow.matches) { pane.classList.remove("open"); document.body.classList.remove("lock"); } });
+  narrow.addEventListener("change", () => {
+    if (!narrow.matches) { pane.classList.remove("open"); document.body.classList.remove("lock"); }
+  });
 
   function saveNote(r) {
     clearTimeout(noteTimer);
@@ -927,7 +1017,11 @@
   }
   function renderOutcomeButtons(r) {
     const o = outcomeOf(r);
-    for (const b of $("#outcomes").children) b.setAttribute("aria-pressed", String(b.dataset.o === o));
+    for (const b of $("#outcomes").children) {
+      const on = b.dataset.o === o;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
+    }
   }
 
   async function renderPane(r) {
@@ -938,14 +1032,17 @@
     void inner.offsetWidth;
     inner.classList.add("swap");
     $("#pane-scroll").scrollTop = 0;
+    const avatar = $("#pane-avatar");
+    avatar.className = `avatar me-3 bg-${TIER_COLOR[r.tier]}-lt`;
+    avatar.textContent = initials(r.customer_id);
     $("#pane-id").textContent = r.customer_id;
     renderPanePos();
     const pEl = $("#pane-p");
-    pEl.className = r.tier;
+    pEl.className = `risk-big ${r.tier}`;
     countTo(pEl, r.p, (v) => pct(v));
-    $("#pane-tier").textContent = `nguy cơ rời mạng · mức ${tierLabel(r.tier).toLowerCase()}, ${tierAction(r.tier).toLowerCase()}`;
+    $("#pane-tier").replaceChildren(status(r.tier));
+    $("#pane-action").textContent = `${tierAction(r.tier)} · cước ${money(r.customer.MonthlyCharges)} USD/tháng`;
     riskBar($("#pane-bar"), r.p, r.tier);
-    $("#pane-profile").textContent = profileLine(r.customer);
     noteInput.value = S.calls[r.customer_id]?.note || "";
     renderOutcomeButtons(r);
     renderFacts($("#pane-facts"), r.customer);
@@ -963,7 +1060,7 @@
       const next = S.visible[S.visible.indexOf(r) + 1];
       if (next) detailsOf(next).catch(() => {});
     } catch (e) {
-      if (S.cur === r) $("#pane-why").replaceChildren(h("p", { class: "muted" }, `Không tải được lý do: ${e.message}`));
+      if (S.cur === r) $("#pane-why").replaceChildren(h("div", { class: "text-secondary" }, `Không tải được lý do: ${e.message}`));
     }
   }
 
@@ -1008,9 +1105,9 @@
   });
 
   document.addEventListener("keydown", (e) => {
-    if (document.body.dataset.view !== "list" || !S.cur || document.querySelector("dialog[open]")) return;
+    if (document.body.dataset.view !== "list" || !S.cur || modalOpen()) return;
     if (e.key === "Escape") { closePane(); return; }
-    if (e.target.closest("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.closest?.("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
     if (narrow.matches && !pane.classList.contains("open")) return;
     if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); move(1); }
     else if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); move(-1); }
@@ -1027,18 +1124,15 @@
   const tenureNum = $("#tenure-n");
   const chargeRange = $("#MonthlyCharges");
   const chargeNum = $("#charge-n");
-  const fillOf = (range) => range.style.setProperty("--fill", `${((range.value - range.min) / (range.max - range.min)) * 100}%`);
   tenureRange.addEventListener("input", () => { C.tenure = Number(tenureRange.value); syncControls(); changed(); });
   tenureNum.addEventListener("input", () => { C.tenure = Math.max(0, Math.min(1200, parseInt(tenureNum.value, 10) || 0)); syncControls(tenureNum); changed(); });
   chargeRange.addEventListener("input", () => { C.MonthlyCharges = Number(chargeRange.value); syncControls(); changed(); });
   chargeNum.addEventListener("input", () => { C.MonthlyCharges = Math.max(0, Math.min(10000, Number(chargeNum.value) || 0)); syncControls(chargeNum); changed(); });
   $("#PaymentMethod").addEventListener("change", (e) => { C.PaymentMethod = e.target.value; changed(); });
 
-  form.querySelectorAll(".seg[data-name]").forEach((seg) => seg.addEventListener("click", (e) => {
-    const button = e.target.closest("button");
-    if (!button) return;
-    const value = button.dataset.value;
-    switch (seg.dataset.name) {
+  form.querySelectorAll(".form-selectgroup[data-name]").forEach((group) => group.addEventListener("change", (e) => {
+    const value = e.target.value;
+    switch (group.dataset.name) {
       case "phone":
         C.PhoneService = value === "none" ? "No" : "Yes";
         C.MultipleLines = value === "none" ? "No phone service" : value === "many" ? "Yes" : "No";
@@ -1050,19 +1144,17 @@
           else if (C[a] === "No internet service") C[a] = "No";
         }
         break;
-      default: C[seg.dataset.name] = value;
+      default: C[group.dataset.name] = value;
     }
     syncControls();
     changed();
   }));
-  $("#addons").addEventListener("click", (e) => {
-    const button = e.target.closest("button");
-    if (!button || C.InternetService === "No") return;
-    C[button.dataset.name] = C[button.dataset.name] === "Yes" ? "No" : "Yes";
-    syncControls();
+  $("#addons").addEventListener("change", (e) => {
+    if (C.InternetService === "No") return;
+    C[e.target.value] = e.target.checked ? "Yes" : "No";
     changed();
   });
-  form.querySelectorAll(".switch input").forEach((input) => input.addEventListener("change", () => {
+  form.querySelectorAll(".form-switch input").forEach((input) => input.addEventListener("change", () => {
     const name = input.dataset.name;
     C[name] = name === "SeniorCitizen" ? (input.checked ? 1 : 0) : input.checked ? "Yes" : "No";
     changed();
@@ -1076,21 +1168,30 @@
     if (typing !== tenureNum) tenureNum.value = C.tenure;
     chargeRange.value = Math.max(18, Math.min(120, C.MonthlyCharges));
     if (typing !== chargeNum) chargeNum.value = Number(C.MonthlyCharges).toFixed(2);
-    fillOf(tenureRange);
-    fillOf(chargeRange);
     $("#PaymentMethod").value = C.PaymentMethod;
     const phone = C.PhoneService === "No" ? "none" : C.MultipleLines === "Yes" ? "many" : "one";
-    form.querySelectorAll(".seg[data-name]").forEach((seg) => {
-      const current = seg.dataset.name === "phone" ? phone : C[seg.dataset.name];
-      for (const b of seg.children) b.setAttribute("aria-checked", String(b.dataset.value === current));
+    form.querySelectorAll(".form-selectgroup[data-name]").forEach((group) => {
+      const current = group.dataset.name === "phone" ? phone : C[group.dataset.name];
+      for (const input of group.querySelectorAll("input")) input.checked = input.value === current;
     });
-    $("#addons").classList.toggle("disabled", C.InternetService === "No");
-    for (const b of $("#addons").children) b.setAttribute("aria-pressed", String(C[b.dataset.name] === "Yes"));
-    form.querySelectorAll(".switch input").forEach((input) => {
+    const noInternet = C.InternetService === "No";
+    $("#addons").classList.toggle("disabled", noInternet);
+    for (const input of $("#addons").querySelectorAll("input")) {
+      input.checked = C[input.value] === "Yes";
+      input.disabled = noInternet;
+    }
+    form.querySelectorAll(".form-switch input").forEach((input) => {
       const v = C[input.dataset.name];
-      input.checked = v === "Yes" || v === 1;
+      input.checked = v === "Yes" || Number(v) === 1;
     });
   }
+
+  // Phones: the result sits below the form, so a small bar keeps the score in sight while editing.
+  const mini = $("#c-mini");
+  let resultInView = true;
+  const syncMini = () => { mini.hidden = resultInView || document.body.dataset.view !== "check" || $("#c-p").textContent === "—"; };
+  new IntersectionObserver(([entry]) => { resultInView = entry.isIntersecting; syncMini(); }).observe($("#check-result"));
+  mini.addEventListener("click", () => $("#check-result").scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "start" }));
 
   let samplesPromise = null;
   async function fillSample(name) {
@@ -1129,10 +1230,16 @@
       if (token < check.applied) return;
       check.applied = token;
       const pEl = $("#c-p");
-      pEl.className = r.tier;
+      pEl.className = `risk-big ${r.tier}`;
       countTo(pEl, r.churn_probability, (v) => pct(v));
+      $("#c-badge").replaceChildren(status(r.tier));
+      const miniP = $("#c-mini-p");
+      miniP.className = r.tier;
+      miniP.textContent = pct(r.churn_probability);
+      $("#c-mini-t").replaceChildren(status(r.tier, tierLabel(r.tier)));
+      syncMini();
       riskBar($("#c-bar"), r.churn_probability, r.tier);
-      $("#c-tier").textContent = `Mức ${tierLabel(r.tier).toLowerCase()}: ${tierAction(r.tier).toLowerCase()}.${r.tier === "high" ? ` Thuộc nhóm ${pct(S.policy?.k ?? 0.2)} khách có nguy cơ cao nhất.` : ""}`;
+      $("#c-tier").textContent = `${tierAction(r.tier)}.${r.tier === "high" ? ` Khách thuộc nhóm ${pct(S.policy?.k ?? 0.2)} có nguy cơ cao nhất.` : ""}`;
       if (!full || token !== check.token) return;
       notice("");
       $("#c-more").classList.remove("stale");
@@ -1166,36 +1273,47 @@
     const rows = c.top_k_policy.rows;
     const dep = rows.find((row) => row.k === p?.k) || rows[0];
     $("#model-title").textContent = `Gọi ${pct(dep.k)} khách có nguy cơ cao nhất là gặp được ${pct(dep.recall)} số khách sắp rời mạng`;
-    $("#model-lede").textContent = `Đo trên ${num(c.data.test)} khách mà mô hình chưa thấy khi học, có tỉ lệ rời mạng thực tế ${pct(m.baseline_average_precision, 1)}. `
-      + `Trong số khách được gọi, ${pct(dep.precision)} đúng là người sắp rời: gấp ${dec(dep.lift, 1)} lần gọi ngẫu nhiên. `
+    $("#model-lede").textContent = `Đo trên ${num(c.data.test)} khách mà mô hình chưa thấy khi học (tỉ lệ rời mạng thực tế ${pct(m.baseline_average_precision, 1)}). `
       + `Mô hình học từ ${num(c.data.train)} khách của bộ dữ liệu mẫu IBM Telco (bản ${c.release}).`;
-    $("#k-note").textContent = "Mỗi dòng: gọi nhóm khách có nguy cơ cao nhất theo mô hình, tìm ra bao nhiêu phần khách sắp rời.";
-    $("#kbars").replaceChildren(...rows.map((row) => h("div", { class: `krow${row === dep ? " me" : ""}` },
-      h("div", { class: "k-l" }, `Gọi ${pct(row.k)} số khách`, row === dep ? h("small", null, "Mức đang dùng") : null),
-      h("div", { class: "ktrack", title: `Gọi ngẫu nhiên ${pct(row.k)} số khách chỉ tìm ra khoảng ${pct(row.k)} khách sắp rời` },
-        h("i", { style: `width:${(row.recall * 100).toFixed(1)}%` }), h("s", { style: `left:${(row.k * 100).toFixed(1)}%` })),
-      h("div", { class: "k-t" }, "Tìm ra ", h("b", null, pct(row.recall)), ` khách sắp rời; ${pct(row.precision)} cuộc gọi trúng`))));
+
+    const stat = (label, value, color, ratio, text) => h("div", { class: "col-sm-4" }, h("div", { class: "card" }, h("div", { class: "card-body" },
+      h("div", { class: "subheader" }, label), h("div", { class: "h1 mb-2" }, value),
+      ratio == null ? null : bar(ratio, color, "progress-sm mb-2"), h("div", { class: "text-secondary" }, text))));
+    $("#model-stats").replaceChildren(
+      stat("Tỉ lệ gọi trúng", pct(dep.precision), "green", dep.precision, `số khách được gọi thực sự đang định rời mạng, khi gọi ${pct(dep.k)} số khách`),
+      stat("Tìm ra khách sắp rời", pct(dep.recall), "primary", dep.recall, `số khách sắp rời nằm trong ${pct(dep.k)} khách có nguy cơ cao nhất`),
+      stat("So với gọi ngẫu nhiên", `gấp ${dec(dep.lift, 1)} lần`, null, null, "số khách sắp rời gặp được, với cùng số cuộc gọi"));
+
+    $("#k-note").textContent = "Đo trên tập kiểm tra: gọi nhóm khách có nguy cơ cao nhất theo mô hình thì trúng và tìm ra bao nhiêu.";
+    const cell = (v, color) => h("div", { class: "d-flex align-items-center gap-2" }, h("span", { class: "num fw-medium", style: "width:2.75rem" }, pct(v)), bar(v, color, "progress-sm flex-fill"));
+    $("#k-body").replaceChildren(...rows.map((row) => h("tr", { class: row === dep ? "table-active" : null },
+      h("td", null, `Gọi ${pct(row.k)} số khách`, row === dep ? h("span", { class: "badge bg-primary-lt ms-2" }, "Đang dùng") : null),
+      h("td", { style: "min-width:12rem" }, cell(row.precision, "green")),
+      h("td", { style: "min-width:12rem" }, cell(row.recall, "primary")),
+      h("td", { class: "text-end num" }, `gấp ${dec(row.lift, 1)} lần`))));
 
     const rules = p.fallback
       ? [["high", `từ ${pct(p.high_cutoff, PCT_DIGITS)}`], ["low", `dưới ${pct(p.high_cutoff, PCT_DIGITS)}`]]
       : [["high", `từ ${pct(p.high_cutoff, PCT_DIGITS)}`], ["medium", `từ ${pct(p.medium_cutoff, PCT_DIGITS)} đến dưới ${pct(p.high_cutoff, PCT_DIGITS)}`], ["low", `dưới ${pct(p.medium_cutoff, PCT_DIGITS)}`]];
-    $("#tiers").replaceChildren(...rules.map(([tier, rule]) => h("div", { class: "tier-row" },
-      h("b", null, h("i", { class: `sw t-${tier}`, "aria-hidden": "true" }), tierLabel(tier)),
-      h("span", null, `Nguy cơ ${rule}`), h("span", { class: "act" }, tierAction(tier)))));
+    $("#tiers").replaceChildren(...rules.map(([tier, rule]) => h("div", { class: "list-group-item" }, h("div", { class: "row align-items-center g-2" },
+      h("div", { class: "col-12 col-sm-auto tier-c" }, status(tier, tierLabel(tier))),
+      h("div", { class: "col" }, `Nguy cơ ${rule}`),
+      h("div", { class: "col-auto fw-medium" }, tierAction(tier))))));
     $("#policy-note").textContent = p.fallback
       ? (p.note || "Đang dùng chính sách dự phòng một ngưỡng.")
       : `Mốc cắt được chọn để khoảng ${pct(p.k)} khách rơi vào mức Cao, theo năng lực gọi giả định của tổng đài. Ở màn hình Danh sách gọi có thể đổi số khách sẽ gọi.`;
-    $("#limits").replaceChildren(...(c.limitations || []).map((text) => h("li", null, text)));
+    $("#limits").replaceChildren(...(c.limitations || []).map((text) => h("div", { class: "list-group-item d-flex gap-2" },
+      icon("alert-triangle", "text-yellow flex-shrink-0 mt-1"), h("span", null, text))));
 
     $("#metrics-table tbody").replaceChildren(...[
       ["AP (Average Precision)", dec(m.average_precision), `chọn ngẫu nhiên: ${dec(m.baseline_average_precision)}`],
       ["ROC-AUC", dec(m.roc_auc), "khả năng xếp khách rời lên trước khách ở lại"],
       ["Sai số hiệu chỉnh (ECE)", dec(m.ece), `trước hiệu chỉnh: ${dec(m.ece_before_calibration)}`],
       ["Brier", dec(m.brier), `trước hiệu chỉnh: ${dec(m.brier_before_calibration)}`],
-    ].map(([k, v, note]) => h("tr", null, h("th", { scope: "row" }, k), h("td", { class: "num" }, v), h("td", { class: "muted" }, note))));
+    ].map(([k, v, note]) => h("tr", null, h("th", { scope: "row", class: "fw-medium" }, k), h("td", { class: "text-end num fw-bold" }, v), h("td", { class: "text-secondary" }, note))));
     const ap = Object.entries(c.ten_splits.average_precision).sort((a, b) => b[1][0] - a[1][0]);
-    $("#cmp-table tbody").replaceChildren(...ap.map(([name, [mean, sd]]) => h("tr", { class: name === "RandomForest" ? "me" : null },
-      h("td", null, MODEL_NAMES[name] || name), h("td", { class: "num" }, `${dec(mean)} ± ${dec(sd)}`))));
+    $("#cmp-table tbody").replaceChildren(...ap.map(([name, [mean, sd]]) => h("tr", { class: name === "RandomForest" ? "table-active fw-medium" : null },
+      h("td", null, MODEL_NAMES[name] || name), h("td", { class: "text-end num" }, `${dec(mean)} ± ${dec(sd)}`))));
     const params = meta.rf_best_params || {};
     const factsList = [
       ["Dữ liệu", `${c.data.name}: ${num(c.data.customers)} khách, ${pct(c.data.churn_rate, 1)} rời mạng`],
@@ -1205,7 +1323,7 @@
       ["Hiệu chỉnh xác suất", "Platt (sigmoid), 5 fold, một rừng"],
       ["Môi trường", `scikit-learn ${meta.sklearn_version || "—"} · Python ${meta.python_version || "—"}`],
     ];
-    $("#facts").replaceChildren(...factsList.flatMap(([dt, dd]) => [h("dt", null, dt), h("dd", null, dd)]));
+    $("#facts").replaceChildren(...factsList.map(([k, v]) => h("div", { class: "datagrid-item" }, h("div", { class: "datagrid-title" }, k), h("div", { class: "datagrid-content" }, v))));
   }
   $("#curl").textContent = $("#curl").textContent.replace("{origin}", API);
 

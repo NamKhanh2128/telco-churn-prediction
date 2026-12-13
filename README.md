@@ -130,13 +130,15 @@ The API needs the trained model `models/rf_best.joblib` (about 17 MB, not in git
 uvicorn api.main:app --port 8000
 ```
 
-- <http://localhost:8000>: the web app, in three screens.
+- <http://localhost:8000>: the web app, in three screens. It is built on the Tabler 1.7.5 dashboard
+  theme (MIT, vendored in `frontend/vendor/tabler/` with its license header; Tabler Icons as an inline
+  sprite), so it needs no build step and no CDN.
   - *Danh sách gọi*: upload a customer file, Excel (.xlsx) or CSV (or use the 1,057 test customers
-    in `frontend/data/khach_hang_mau.csv`, made by `python -m src.make_demo_batch`). The title states
-    the finding for the chosen call capacity (how many of the expected churners it reaches); the plan
-    panel sets how many to call, with the hit rate and the expected net benefit under the cost
-    assumptions of the report (editable). Below, the call list and the selected customer sit side by
-    side, like an inbox: the offer to propose, points for the call, the model's reasons, and the call
+    in `frontend/data/khach_hang_mau.csv`, made by `python -m src.make_demo_batch`). Four stat cards
+    (customers, monthly revenue at risk, hit rate, expected net benefit), then the call plan: how many
+    to call, the share of the expected churners it reaches against calling at random (click the chart
+    to pick a size), and the cost assumptions of the report in a dialog (editable). Below, the call
+    list and the selected customer sit side by side, like an inbox: the offer to propose, points for the call, the model's reasons, and the call
     outcome with a note (keys 1–4, ↑/↓ to move; undo after each). Outcomes, notes and the chosen
     capacity are kept in the browser (`localStorage`, per file); *Xuất Excel* downloads the call list
     with them.
@@ -248,7 +250,7 @@ telco-churn-prediction/
 │   ├── reproduce.py              # one command for every reported artifact
 │   └── export_results.py         # results/ -> reports/results_snapshot.md
 ├── api/                          # FastAPI: main.py, predict.py, batch.py, offers.py, schemas.py, samples.py
-├── frontend/                     # web app served at / (index.html, app.js, xlsx.js, style.css)
+├── frontend/                     # web app served at / (index.html, app.js, xlsx.js, style.css, vendor/tabler)
 ├── models/                       # policy.json, metadata.json, config.json, tuned_params.json (+ rf_best.joblib, not in git)
 ├── notebooks/                    # 01a–01c EDA (IBM, Iranian, Orange), 02 RF analysis, 03 model comparison, 04 threshold and business
 ├── reports/results_snapshot.md   # every reported number (tracked)
