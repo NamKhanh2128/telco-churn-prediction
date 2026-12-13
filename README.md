@@ -132,12 +132,16 @@ uvicorn api.main:app --port 8000
 
 - <http://localhost:8000>: the web app, in three screens.
   - *Danh sách cần gọi*: upload a customer file, Excel (.xlsx) or CSV (or use the 1,057 test customers
-    in `frontend/data/khach_hang_mau.csv`, made by `python -m src.make_demo_batch`). The call list ranks
-    the customers by churn probability and shows the signs and the best retention offer of each; the
-    side panel sets how many to call and the cost assumptions, with the expected net benefit. A click
-    on a customer opens the model's reasons and every offer; *Xuất Excel* downloads the call list.
-  - *Kiểm tra một khách*: one customer from a form: probability, tier, reasons and offers.
-    `?sample=high` or `?sample=low` fills in a sample customer (`api/samples.py`) and checks it at once.
+    in `frontend/data/khach_hang_mau.csv`, made by `python -m src.make_demo_batch`). A dot field draws
+    every customer, ranked by churn probability and colored by tier; the call plan beside it sets how
+    many to call (the first N dots light up) and the cost assumptions, with the expected net benefit.
+    The call list shows the signs and the best retention offer of each customer. A click on a customer
+    (in the list or on a dot) opens the model's reasons, every offer and a call script, and records
+    the call outcome (keys 1–4; ↑/↓ move to the next customer). Outcomes are kept in the browser
+    (`localStorage`, per file) and counted in the side bar; *Xuất Excel* downloads the call list with them.
+  - *Kiểm tra một khách*: one customer; every change re-scores at once (probability and tier while a
+    slider moves, then reasons and offers). `?sample=high` or `?sample=low` fills in a sample customer
+    (`api/samples.py`) and checks it at once.
   - *Về mô hình*: what the model does in business terms, with the technical card
     (`models/model_card.json`, numbers from `reports/results_snapshot.md`) folded away.
 - <http://localhost:8000/docs>: interactive API documentation.
