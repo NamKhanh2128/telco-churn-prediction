@@ -5,7 +5,7 @@ Endpoints:
     GET  /health            → Model status + contact policy in use
     POST /predict           → Churn probability, risk tier, action, contact flag and SHAP
                               explanation of one customer (?explain=false skips SHAP)
-    POST /batch             → Score a CSV of customers (body: text/csv)
+    POST /batch             → Score a CSV or Excel file of customers (raw file as the body)
     GET  /model-info        → Model card: version, training data, test metrics, policy
     GET  /samples           → Sample customers of the demo (high / low risk)
     GET  /                  → Web app (?sample=high|low opens a sample customer)
@@ -147,12 +147,14 @@ def predict(customer: CustomerInput,
 )
 async def batch(request: Request):
     """
-    Score a CSV of customers (UTF-8, at most 5 MB and 20,000 rows).
+    Score a CSV (UTF-8) or Excel (.xlsx, first sheet) file of customers, at most
+    5 MB and 20,000 rows; send the file itself as the body.
 
     Columns: the IBM Telco names used by /predict; an id column (customerID) is
     optional and other columns are ignored. Rows that fail validation are
-    listed in ``errors`` with the reason; the other rows are scored. The file is
-    processed in memory and not stored.
+    listed in ``errors`` with the reason; the other rows are scored, each with
+    its best retention offer (``offer``). The file is processed in memory and
+    not stored.
     """
     if not is_model_loaded():
         raise HTTPException(status_code=503, detail=MODEL_NOT_LOADED)

@@ -2,12 +2,13 @@
 /**
  * Cảnh báo rời mạng: web app of the churn API.
  *
- * Three screens (hash routes):
- *   #chien-dich   score a CSV (POST /batch), plan the contact budget, ranked list, export
- *   #khach-hang   one customer (POST /predict): probability, tier, SHAP explanation, what-if
- *   #mo-hinh      model card (GET /model-info)
+ * Three screens (hash routes; the old #chien-dich and #khach-hang still work):
+ *   #danh-sach  score a customer file (POST /batch, CSV or Excel), plan how many to call,
+ *               the call list with signs and the best offer, customer detail drawer, Excel export
+ *   #kiem-tra   one customer from a form (POST /predict): risk, reasons, offers
+ *   #mo-hinh    what the model does, in business terms, with the technical card folded away
  *
- * ?sample=high|low opens a sample customer and predicts on load (screenshots, tests).
+ * ?sample=high|low opens a sample customer on #kiem-tra and checks it on load (screenshots).
  * Screenshot scripts can wait for <body data-state="done">; data-tier holds high / medium / low.
  *
  * Values from the API and from uploaded files are always inserted as text (textContent),
@@ -15,49 +16,41 @@
  */
 {
   const API = window.location.origin;
-  const PAGE_SIZE = 20;
-  const PCT_DIGITS = 2; // probability and cutoffs share 2 decimals, as in the tier reason of the API
+  const PAGE_SIZE = 25;
+  const PCT_DIGITS = 2; // cutoffs on the model screen, as in the tier reason of the API
 
   // ─── Formatting (Vietnamese: 1.057 and 0,665) ─────────────────────
   const nf0 = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 });
   const num = (x) => nf0.format(Math.round(x));
   const dec = (x, d = 3) => Number(x).toFixed(d).replace(".", ",");
-  const pct = (x, d = 1) => `${(x * 100).toFixed(d).replace(".", ",")}%`;
+  const pct = (x, d = 0) => `${(x * 100).toFixed(d).replace(".", ",")}%`;
   const usd = (x) => `${x < 0 ? "−" : ""}${nf0.format(Math.abs(Math.round(x)))} USD`;
   const money = (x) => Number(x).toFixed(2).replace(".", ",");
 
-  const ICONS = {
-    high: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3z" fill="currentColor"/><path d="M12 9v5M12 16.5v.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>',
-    medium: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 7v5.5l3.5 2" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>',
-    low: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="m7.5 12.5 3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
-  };
-  const TIER_ORDER = ["high", "medium", "low"];
+  const TIERS = ["high", "medium", "low"];
   const DEFAULT_TIERS = { high: "Cao", medium: "Trung bình", low: "Thấp" };
   const CONTRACT_VI = { "Month-to-month": "Theo tháng", "One year": "1 năm", "Two year": "2 năm" };
-  const ADDONS = ["OnlineSecurity", "OnlineBackup", "DeviceProtection", "TechSupport", "StreamingTV", "StreamingMovies"];
+  const PAYMENT_VI = {
+    "Electronic check": "Séc điện tử", "Mailed check": "Séc gửi bưu điện",
+    "Bank transfer (automatic)": "Chuyển khoản tự động", "Credit card (automatic)": "Thẻ tín dụng tự động",
+  };
+  const INTERNET_VI = { "Fiber optic": "Cáp quang", DSL: "DSL", No: "Không dùng" };
+  const ADDON_VI = {
+    OnlineSecurity: "bảo mật trực tuyến", OnlineBackup: "sao lưu trực tuyến", DeviceProtection: "bảo hành thiết bị",
+    TechSupport: "hỗ trợ kỹ thuật", StreamingTV: "truyền hình", StreamingMovies: "gói phim",
+  };
+  const ADDONS = Object.keys(ADDON_VI);
+  const OFFER_SHORT = {
+    contract_one_year: "Hợp đồng 1 năm", contract_two_year: "Hợp đồng 2 năm", tech_support: "Tặng hỗ trợ kỹ thuật",
+    online_security: "Tặng bảo mật trực tuyến", auto_payment: "Thanh toán tự động",
+  };
+  const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
   const INT_FIELDS = ["tenure", "SeniorCitizen"];
   const FLOAT_FIELDS = ["MonthlyCharges"];
-  const ENGINEERED = {
-    charges_per_tenure: "Cước so với thâm niên",
-    total_additional_services: "Số dịch vụ cộng thêm",
-    streaming_services: "Số dịch vụ giải trí",
-    security_support_services: "Bảo mật và hỗ trợ kỹ thuật",
-    is_high_risk_contract: "Hợp đồng tháng, trả bằng séc điện tử",
-    has_bundle: "Dùng cả Internet và điện thoại",
-  };
   const MODEL_NAMES = {
-    RandomForest: "Random Forest", LogReg: "Hồi quy logistic", SVM_Linear: "SVM tuyến tính",
+    RandomForest: "Random Forest (đang dùng)", LogReg: "Hồi quy logistic", SVM_Linear: "SVM tuyến tính",
     SVM_RBF: "SVM nhân RBF", KNN: "KNN", DecisionTree: "Cây quyết định",
   };
-  // What-if scenarios of the customer screen: profile changes a retention call could offer.
-  const SCENARIOS = [
-    { label: "Chuyển sang hợp đồng 1 năm", when: (c) => c.Contract === "Month-to-month", change: { Contract: "One year" } },
-    { label: "Chuyển sang hợp đồng 2 năm", when: (c) => c.Contract !== "Two year", change: { Contract: "Two year" } },
-    { label: "Tặng gói hỗ trợ kỹ thuật", when: (c) => c.InternetService !== "No" && c.TechSupport === "No", change: { TechSupport: "Yes" } },
-    { label: "Tặng gói bảo mật trực tuyến", when: (c) => c.InternetService !== "No" && c.OnlineSecurity === "No", change: { OnlineSecurity: "Yes" } },
-    { label: "Chuyển sang thanh toán tự động", when: (c) => c.PaymentMethod === "Electronic check" || c.PaymentMethod === "Mailed check", change: { PaymentMethod: "Bank transfer (automatic)" } },
-  ];
   const FALLBACK_SCENARIOS = [
     { id: "conservative", label: "Thận trọng", offer_cost: 50, miss_cost: 179.21 },
     { id: "moderate", label: "Trung bình", offer_cost: 30, miss_cost: 268.82 },
@@ -67,8 +60,10 @@
   const S = {
     policy: null, card: null, cardShown: false, scenarios: FALLBACK_SCENARIOS,
     rows: [], cum: new Float64Array(1), totalP: 0, totalRev: 0, tierCount: { high: 0, medium: 0, low: 0 },
-    budgetN: 0, offer: 30, miss: 268.82, filter: "budget", query: "", page: 0,
-    batchLoaded: false, customerShown: false, context: null, predictToken: 0,
+    budgetN: 0, offer: 30, miss: 268.82, filter: "call", query: "", sort: "risk", page: 0,
+    batchLoaded: false, sampleCsv: null, details: new Map(),
+    drawer: { rows: [], index: -1, token: 0, opener: null },
+    checkShown: false, checkToken: 0,
   };
 
   // ─── DOM helpers ───────────────────────────────────────────────────
@@ -78,7 +73,6 @@
     for (const [key, value] of Object.entries(props || {})) {
       if (value == null || value === false) continue;
       if (key === "class") node.className = value;
-      else if (key === "icon") node.insertAdjacentHTML("afterbegin", ICONS[value]); // static markup only
       else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
       else node.setAttribute(key, value === true ? "" : value);
     }
@@ -93,7 +87,7 @@
     return node;
   }
   const tierLabel = (tier) => S.policy?.tiers?.[tier]?.label || DEFAULT_TIERS[tier];
-  const badge = (tier, text) => h("span", { class: `badge ${tier}`, icon: tier }, text ?? tierLabel(tier));
+  const tag = (tier, text) => h("span", { class: `tag ${tier}` }, text ?? tierLabel(tier));
 
   async function getJson(path, options) {
     let response;
@@ -123,34 +117,114 @@
     box.textContent = message || "";
     box.hidden = !message;
   }
+  function download(bytes, name, type) {
+    const link = h("a", { href: URL.createObjectURL(new Blob([bytes], { type })), download: name });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+  const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  const today = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
 
-  // ─── Tooltip ───────────────────────────────────────────────────────
   const tip = $("#tip");
   function showTip(event, lines) {
     tip.replaceChildren(...lines.map((line, i) => h("div", i === 0 ? { style: "font-weight:600" } : null, line)));
     tip.hidden = false;
-    const x = Math.min(event.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
-    const y = Math.min(event.clientY + 14, window.innerHeight - tip.offsetHeight - 8);
-    tip.style.left = `${x}px`;
-    tip.style.top = `${y}px`;
+    tip.style.left = `${Math.min(event.clientX + 14, window.innerWidth - tip.offsetWidth - 8)}px`;
+    tip.style.top = `${Math.min(event.clientY + 14, window.innerHeight - tip.offsetHeight - 8)}px`;
   }
   const hideTip = () => { tip.hidden = true; };
 
+  // ─── Plain-language descriptions of a customer ─────────────────────
+  // Signs: profile traits that go with churn in the IBM data (report, chương 3), shown in the
+  // list and the export. The drawer shows the model's own reasons for the customer.
+  function signs(c) {
+    const out = [];
+    if (c.tenure <= 12) out.push(c.tenure === 0 ? "Khách mới trong tháng" : `Mới dùng ${c.tenure} tháng`);
+    if (c.Contract === "Month-to-month") out.push("Hợp đồng theo tháng");
+    if (c.PaymentMethod === "Electronic check") out.push("Séc điện tử");
+    if (c.InternetService === "Fiber optic") out.push("Dùng cáp quang");
+    if (c.InternetService !== "No" && c.TechSupport === "No" && c.OnlineSecurity === "No") out.push("Chưa có bảo mật, hỗ trợ");
+    return out;
+  }
+
+  function factorText(feature, raw, c) {
+    const n = Number(raw);
+    const yes = raw === "Yes" || raw === "1";
+    switch (feature) {
+      case "tenure": return n === 0 ? "Khách mới trong tháng" : `Đã dùng ${num(n)} tháng`;
+      case "MonthlyCharges": return `Cước ${money(n)} USD/tháng`;
+      case "charges_per_tenure": return `Cước ${money(c.MonthlyCharges)} USD/tháng so với ${num(c.tenure)} tháng sử dụng`;
+      case "Contract": return `Hợp đồng ${(CONTRACT_VI[raw] || raw).toLowerCase()}`;
+      case "PaymentMethod": return `Thanh toán bằng ${(PAYMENT_VI[raw] || raw).toLowerCase()}`;
+      case "InternetService": return raw === "No" ? "Không dùng Internet" : `Dùng Internet ${(INTERNET_VI[raw] || raw).toLowerCase()}`;
+      case "PaperlessBilling": return yes ? "Dùng hóa đơn điện tử" : "Không dùng hóa đơn điện tử";
+      case "PhoneService": return yes ? "Có điện thoại cố định" : "Không dùng điện thoại cố định";
+      case "MultipleLines": return raw === "No phone service" ? "Không dùng điện thoại cố định" : yes ? "Nhiều đường dây điện thoại" : "Một đường dây điện thoại";
+      case "gender": return raw === "Female" ? "Giới tính nữ" : "Giới tính nam";
+      case "SeniorCitizen": return yes ? "Từ 65 tuổi trở lên" : "Dưới 65 tuổi";
+      case "Partner": return yes ? "Có vợ/chồng" : "Không có vợ/chồng";
+      case "Dependents": return yes ? "Có người phụ thuộc" : "Không có người phụ thuộc";
+      case "total_additional_services": return `Dùng ${num(n)}/6 dịch vụ cộng thêm`;
+      case "streaming_services": return `Dùng ${num(n)}/2 dịch vụ giải trí`;
+      case "security_support_services": return `Dùng ${num(n)}/2 gói bảo mật và hỗ trợ`;
+      case "is_high_risk_contract": return n === 1 ? "Hợp đồng theo tháng và trả bằng séc điện tử" : "Không phải hợp đồng tháng trả bằng séc điện tử";
+      case "has_bundle": return n === 1 ? "Dùng cả Internet và điện thoại" : "Không dùng cả Internet và điện thoại";
+      default:
+        if (ADDON_VI[feature]) {
+          if (raw === "No internet service") return "Không dùng Internet";
+          return `${yes ? "Có" : "Chưa có"} ${ADDON_VI[feature]}`;
+        }
+        return `${feature}: ${raw}`;
+    }
+  }
+
+  function profile(c) {
+    const addons = ADDONS.filter((a) => c[a] === "Yes").map((a) => ADDON_VI[a]);
+    const phone = c.PhoneService === "Yes" ? (c.MultipleLines === "Yes" ? "Có, nhiều đường dây" : "Có, một đường dây") : "Không";
+    const person = [c.gender === "Female" ? "Nữ" : "Nam", c.SeniorCitizen === 1 ? "từ 65 tuổi" : null,
+      c.Partner === "Yes" ? "có vợ/chồng" : "không có vợ/chồng", c.Dependents === "Yes" ? "có người phụ thuộc" : null].filter(Boolean);
+    return [
+      ["Đã dùng dịch vụ", c.tenure === 0 ? "Dưới 1 tháng" : `${num(c.tenure)} tháng`],
+      ["Hợp đồng", CONTRACT_VI[c.Contract] || c.Contract],
+      ["Cước tháng", `${money(c.MonthlyCharges)} USD`],
+      ["Thanh toán", `${PAYMENT_VI[c.PaymentMethod] || c.PaymentMethod}${c.PaperlessBilling === "Yes" ? ", hóa đơn điện tử" : ""}`],
+      ["Internet", INTERNET_VI[c.InternetService] || c.InternetService],
+      ["Dịch vụ cộng thêm", c.InternetService === "No" ? "—" : addons.length ? capitalize(addons.join(", ")) : "Chưa dùng dịch vụ nào"],
+      ["Điện thoại cố định", phone],
+      ["Khách hàng", person.join(", ")],
+    ];
+  }
+
+  function callScript(c, best) {
+    const points = [];
+    if (best) points.push(`Đề xuất ${best.label.toLowerCase()}: nguy cơ ước tính còn ${pct(best.churn_probability)}.`);
+    if (c.tenure <= 12) points.push("Hỏi trải nghiệm trong những tháng đầu sử dụng.");
+    if (c.InternetService === "Fiber optic") points.push("Hỏi về chất lượng, tốc độ đường truyền cáp quang.");
+    if (c.PaymentMethod === "Electronic check") points.push("Hướng dẫn chuyển sang thanh toán tự động nếu khách thấy bất tiện.");
+    if (points.length < 2) points.push("Hỏi mức hài lòng với gói cước hiện tại.");
+    return points.slice(0, 4);
+  }
+
   // ─── Routing ───────────────────────────────────────────────────────
-  const ROUTES = { "chien-dich": "campaign", "khach-hang": "customer", "mo-hinh": "model" };
+  const ROUTES = { "danh-sach": "list", "chien-dich": "list", "kiem-tra": "check", "khach-hang": "check", "mo-hinh": "model" };
   function route() {
-    const view = ROUTES[location.hash.slice(1)] || "campaign";
-    for (const name of ["campaign", "customer", "model"]) $(`#view-${name}`).hidden = name !== view;
-    document.querySelectorAll(".tabs a").forEach((a) => {
+    const view = ROUTES[location.hash.slice(1)] || "list";
+    for (const name of ["list", "check", "model"]) $(`#view-${name}`).hidden = name !== view;
+    document.querySelectorAll(".nav a").forEach((a) => {
       if (a.dataset.tab === view) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     });
     document.body.dataset.view = view;
     hideTip();
-    if (view === "campaign" && !S.batchLoaded) loadDemo();
-    if (view === "customer" && !S.customerShown) {
-      S.customerShown = true;
-      fillSample("high").then(() => predict({ instant: true })).catch((e) => notice(e.message));
+    if (view === "list" && !S.batchLoaded) loadDemo();
+    if (view === "check" && !S.checkShown) {
+      S.checkShown = true;
+      fillSample("high").then(() => check()).catch((e) => notice(e.message));
     }
     if (view === "model") showModelCard();
   }
@@ -158,34 +232,24 @@
 
   // ─── Health and model card ─────────────────────────────────────────
   const ready = (async () => {
-    const status = $("#status");
     try {
       const health = await getJson("/health");
       S.policy = health.policy;
-      if (health.model_loaded) {
-        status.className = "status ok";
-        $("#status-text").textContent = `Mô hình ${health.model_version || ""} sẵn sàng`.replace("  ", " ");
-      } else {
-        status.className = "status bad";
-        $("#status-text").textContent = "Chưa nạp mô hình";
-        notice("Máy chủ chưa nạp được mô hình (models/rf_best.joblib), nên chưa chấm điểm được. Xem models/README.md.");
-      }
+      if (!health.model_loaded) notice("Máy chủ chưa nạp được mô hình nên chưa chấm điểm được. Báo cho bộ phận kỹ thuật (models/README.md).");
     } catch (e) {
-      status.className = "status bad";
-      $("#status-text").textContent = "Mất kết nối";
       notice(e.message);
     }
     try {
       S.card = await getJson("/model-info");
       if (S.card.cost_scenarios?.rows?.length) S.scenarios = S.card.cost_scenarios.rows;
     } catch { /* the card only feeds the model screen and the cost presets */ }
-    const moderate = S.scenarios.find((s) => s.id === (S.policy?.scenario || "moderate")) || S.scenarios[0];
-    S.offer = moderate.offer_cost;
-    S.miss = moderate.miss_cost;
-    renderScenarioButtons();
+    const preset = S.scenarios.find((s) => s.id === (S.policy?.scenario || "moderate")) || S.scenarios[0];
+    S.offer = preset.offer_cost;
+    S.miss = preset.miss_cost;
+    renderScenarioOptions();
   })();
 
-  // ─── Campaign: scoring a file ──────────────────────────────────────
+  // ─── List: scoring a file ──────────────────────────────────────────
   const fileInput = $("#file-input");
   fileInput.addEventListener("change", () => {
     const file = fileInput.files[0];
@@ -197,51 +261,67 @@
   });
   $("#btn-demo").addEventListener("click", () => loadDemo());
 
+  async function sampleCsv() {
+    if (S.sampleCsv) return S.sampleCsv;
+    const response = await fetch("/static/data/khach_hang_mau.csv");
+    if (!response.ok) throw new Error("Không tải được dữ liệu mẫu.");
+    S.sampleCsv = await response.text();
+    return S.sampleCsv;
+  }
   async function loadDemo() {
     S.batchLoaded = true;
     try {
-      const response = await fetch("/static/data/khach_hang_mau.csv");
-      if (!response.ok) throw new Error("Không tải được dữ liệu mẫu.");
-      await scoreFile(await response.arrayBuffer(), { demo: true, name: "khach_hang_mau.csv" });
+      await scoreFile(new TextEncoder().encode(await sampleCsv()), { demo: true, name: "dữ liệu mẫu", type: "text/csv" });
     } catch (e) {
-      $("#batch-source").textContent = "Chưa có dữ liệu. Tải lên một file CSV để bắt đầu.";
+      $("#file-info").textContent = "Chưa có dữ liệu. Tải file khách hàng lên để bắt đầu.";
       notice(e.message);
     }
   }
   async function uploadFile(file) {
-    if (!/\.csv$/i.test(file.name) && file.type !== "text/csv") {
-      notice(`"${file.name}" không phải file CSV.`);
+    const isXlsx = /\.xlsx$/i.test(file.name);
+    if (/\.xls$/i.test(file.name)) {
+      notice(`"${file.name}" là file Excel đời cũ (.xls). Mở file trong Excel rồi lưu lại dưới dạng .xlsx.`);
       return;
     }
-    await scoreFile(await file.arrayBuffer(), { demo: false, name: file.name });
-  }
-  async function scoreFile(buffer, { demo, name }) {
-    await ready;
-    const buttons = [$("#btn-demo"), $("#btn-export")];
-    buttons.forEach((b) => { b.disabled = true; });
-    $("#btn-upload").setAttribute("aria-disabled", "true");
-    $("#batch-source").textContent = `Đang chấm điểm ${name}…`;
+    if (!isXlsx && !/\.csv$/i.test(file.name) && file.type !== "text/csv") {
+      notice(`"${file.name}" không phải file Excel (.xlsx) hay CSV.`);
+      return;
+    }
+    let content;
     try {
-      const body = await getJson("/batch", { method: "POST", headers: { "Content-Type": "text/csv" }, body: buffer });
+      content = await file.arrayBuffer();
+    } catch {
+      notice(`Không đọc được "${file.name}". Nếu file đang mở trong Excel, hãy đóng file rồi thử lại.`);
+      return;
+    }
+    await scoreFile(content, { demo: false, name: file.name, type: isXlsx ? XLSX_TYPE : "text/csv" });
+  }
+  async function scoreFile(body, { demo, name, type }) {
+    await ready;
+    const busy = [$("#btn-demo"), $("#btn-export")];
+    busy.forEach((b) => { b.disabled = true; });
+    $("#btn-upload").setAttribute("aria-disabled", "true");
+    $("#file-info").textContent = `Đang chấm điểm ${name}…`;
+    try {
+      const result = await getJson("/batch", { method: "POST", headers: { "Content-Type": type }, body });
       notice("");
-      applyBatch(body, demo, name);
+      applyBatch(result, demo, name);
     } catch (e) {
-      $("#batch-source").textContent = S.rows.length
-        ? "Không chấm được file mới; đang giữ kết quả trước đó."
-        : "Chưa có dữ liệu. Tải lên một file CSV để bắt đầu.";
+      $("#file-info").textContent = S.rows.length ? "Không chấm được file mới; đang giữ kết quả trước đó." : "Chưa có dữ liệu. Tải file khách hàng lên để bắt đầu.";
       notice(`Không chấm điểm được ${name}: ${e.message}`);
     } finally {
-      buttons.forEach((b) => { b.disabled = false; });
+      busy.forEach((b) => { b.disabled = false; });
       $("#btn-upload").removeAttribute("aria-disabled");
     }
   }
 
   function applyBatch(body, demo, name) {
     if (body.policy) S.policy = body.policy;
-    const rows = body.rows.map((r) => ({ ...r, p: r.churn_probability }));
+    const rows = body.rows.map((r) => ({ ...r, p: r.churn_probability, signs: signs(r.customer) }));
     rows.sort((a, b) => b.p - a.p);
     rows.forEach((r, i) => { r.rank = i + 1; });
     S.rows = rows;
+    S.details.clear();
     S.cum = new Float64Array(rows.length + 1);
     S.totalRev = 0;
     S.tierCount = { high: 0, medium: 0, low: 0 };
@@ -252,21 +332,19 @@
     });
     S.totalP = S.cum[rows.length];
 
-    const parts = [demo
-      ? `Dữ liệu mẫu: ${num(rows.length)} khách của tập test IBM Telco, mô hình chưa thấy khi huấn luyện.`
-      : `File ${name}: ${num(body.n_scored)} khách được chấm điểm.`];
-    if (body.ignored_columns?.length) parts.push(`Bỏ qua cột không dùng: ${body.ignored_columns.join(", ")}.`);
-    $("#batch-source").textContent = parts.join(" ");
+    const time = new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+    const parts = [demo ? `Dữ liệu mẫu: ${num(rows.length)} khách IBM Telco` : `${name}: ${num(body.n_scored)} khách`, `chấm điểm lúc ${time}`];
+    if (body.ignored_columns?.length) parts.push(`bỏ qua cột ${body.ignored_columns.join(", ")}`);
+    $("#file-info").textContent = parts.join(" · ");
     renderBatchErrors(body);
 
-    S.filter = "budget";
+    S.filter = "call";
     S.query = "";
+    S.sort = "risk";
     S.page = 0;
     $("#search").value = "";
+    renderStats();
     setBudget(Math.round(rows.length * (S.policy?.k || 0.2)));
-    renderKpis();
-    renderTierSplit();
-    drawDist();
   }
 
   function renderBatchErrors(body) {
@@ -277,50 +355,53 @@
     }
     const more = body.n_errors > body.errors.length ? h("li", null, `… và ${num(body.n_errors - body.errors.length)} dòng khác.`) : null;
     box.replaceChildren(h("details", null,
-      h("summary", null, `${num(body.n_errors)} dòng không chấm được và đã bị bỏ qua`),
+      h("summary", null, `${num(body.n_errors)} dòng không chấm được và đã bị bỏ qua (bấm để xem)`),
       h("ul", null, body.errors.map((e) => h("li", null, `Dòng ${e.row}${e.customer_id ? ` (${e.customer_id})` : ""}: ${e.message}`)), more)));
     box.hidden = false;
   }
 
-  function renderKpis() {
+  function renderStats() {
     const n = S.rows.length;
-    $("#kpi-n").textContent = num(n);
-    $("#kpi-n-s").textContent = "khách trong file";
-    $("#kpi-churn").textContent = num(S.totalP);
-    $("#kpi-churn-s").textContent = `${pct(S.totalP / n)} số khách, tổng xác suất đã hiệu chỉnh`;
-    $("#kpi-rev").textContent = usd(S.totalRev);
-    $("#kpi-rev-s").textContent = "mỗi tháng, theo xác suất rời mạng × cước";
-    $("#kpi-high").textContent = num(S.tierCount.high);
-    $("#kpi-high-s").textContent = `${pct(S.tierCount.high / n)} số khách, xác suất từ ${pct(S.policy.high_cutoff, 1)}`;
+    $("#st-n").textContent = num(n);
+    $("#st-n-s").textContent = "khách trong file";
+    $("#st-high").textContent = num(S.tierCount.high);
+    $("#st-high-s").textContent = `${pct(S.tierCount.high / n)} số khách`;
+    $("#st-churn").textContent = `khoảng ${num(S.totalP)}`;
+    $("#st-churn-s").textContent = `${pct(S.totalP / n)} số khách, theo mô hình`;
+    $("#st-rev").textContent = num(S.totalRev);
   }
 
-  // ─── Campaign: budget planner ──────────────────────────────────────
-  const range = $("#budget-range");
-  const budgetInput = $("#budget-n");
-  range.addEventListener("input", () => setBudget(Math.round((Number(range.value) / 100) * S.rows.length)));
-  budgetInput.addEventListener("change", () => setBudget(parseInt(budgetInput.value, 10) || 0));
-  $("#btn-best").addEventListener("click", () => setBudget(bestBudget().n));
+  // ─── List: call plan ───────────────────────────────────────────────
+  const planInput = $("#plan-n");
+  planInput.addEventListener("change", () => setBudget(parseInt(planInput.value, 10) || 0));
+  $("#plan-chips").addEventListener("click", (e) => {
+    const button = e.target.closest("button");
+    if (!button || !S.rows.length) return;
+    const share = button.dataset.share;
+    setBudget(share === "best" ? bestBudget().n : Math.round(Number(share) * S.rows.length));
+  });
+  $("#scenario").addEventListener("change", (e) => {
+    const s = S.scenarios.find((x) => x.id === e.target.value);
+    if (s) { S.offer = s.offer_cost; S.miss = s.miss_cost; }
+    costChanged();
+  });
   $("#cost-offer").addEventListener("input", (e) => { S.offer = Math.max(0, Number(e.target.value) || 0); costChanged(); });
   $("#cost-miss").addEventListener("input", (e) => { S.miss = Math.max(0, Number(e.target.value) || 0); costChanged(); });
 
-  function renderScenarioButtons() {
-    const seg = $("#scenario-seg");
-    seg.replaceChildren(...S.scenarios.map((s) => h("button", {
-      type: "button", "data-id": s.id,
-      onclick: () => { S.offer = s.offer_cost; S.miss = s.miss_cost; costChanged(); },
-    }, s.label)));
-    costChanged({ redraw: false });
+  function renderScenarioOptions() {
+    $("#scenario").replaceChildren(
+      ...S.scenarios.map((s) => h("option", { value: s.id }, s.label)),
+      h("option", { value: "custom" }, "Tự nhập"));
+    costChanged();
   }
-  function costChanged({ redraw = true } = {}) {
+  function costChanged() {
     const offer = $("#cost-offer");
     const miss = $("#cost-miss");
     if (document.activeElement !== offer) offer.value = S.offer;
     if (document.activeElement !== miss) miss.value = S.miss;
-    for (const b of $("#scenario-seg").children) {
-      const s = S.scenarios.find((x) => x.id === b.dataset.id);
-      b.setAttribute("aria-pressed", String(s.offer_cost === S.offer && s.miss_cost === S.miss));
-    }
-    if (redraw && S.rows.length) { renderOutcome(); drawNet(); }
+    const match = S.scenarios.find((s) => s.offer_cost === S.offer && s.miss_cost === S.miss);
+    $("#scenario").value = match ? match.id : "custom";
+    if (S.rows.length) { renderOutcome(); drawNet(); renderChips(); }
   }
 
   // Expected net benefit of calling the n customers with the highest probability:
@@ -338,15 +419,25 @@
   function setBudget(n) {
     const total = S.rows.length;
     S.budgetN = Math.max(0, Math.min(total, Math.round(n)));
-    range.value = total ? Math.max(1, Math.round((S.budgetN / total) * 100)) : 20;
-    budgetInput.max = total;
-    budgetInput.value = S.budgetN;
-    $("#budget-pct").textContent = total ? pct(S.budgetN / total, 0) : "—";
-    if (S.filter === "budget") S.page = 0;
+    planInput.max = total;
+    planInput.value = S.budgetN;
+    $("#plan-share").textContent = total
+      ? `Bằng ${pct(S.budgetN / total)} số khách. Danh sách lấy những khách có nguy cơ cao nhất trước.`
+      : "";
+    if (S.filter === "call") S.page = 0;
+    renderChips();
     renderOutcome();
     drawNet();
     renderFilters();
     renderList();
+  }
+  function renderChips() {
+    const best = bestBudget().n;
+    for (const button of $("#plan-chips").children) {
+      const share = button.dataset.share;
+      const n = share === "best" ? best : Math.round(Number(share) * S.rows.length);
+      button.setAttribute("aria-pressed", String(S.rows.length > 0 && n === S.budgetN));
+    }
   }
 
   function renderOutcome() {
@@ -354,27 +445,24 @@
     const caught = S.cum[n];
     const net = netOf(n);
     const best = bestBudget();
-    $("#out-caught").textContent = num(caught);
-    $("#out-caught-s").textContent = `${pct(S.totalP ? caught / S.totalP : 0, 0)} số khách rời dự kiến`;
+    $("#out-caught").textContent = `${num(caught)} / ${num(S.totalP)}`;
     $("#out-prec").textContent = n ? pct(caught / n) : "—";
     $("#out-cost").textContent = usd(n * S.offer);
-    $("#out-cost-s").textContent = `${num(n)} khách × ${num(S.offer)} USD`;
     const netEl = $("#out-net");
     netEl.textContent = usd(net);
     netEl.classList.toggle("neg", net < 0);
-    $("#out-net-s").textContent = best.n === n
-      ? "đang ở mức cao nhất của kịch bản này"
-      : `cao nhất ${usd(best.net)} khi gọi ${num(best.n)} khách`;
+    const box = $("#out-best");
+    if (best.n === n) box.replaceChildren("Đang ở mức có lợi nhất với giả định chi phí này.");
+    else box.replaceChildren(`Có lợi nhất khi gọi ${num(best.n)} khách (${usd(best.net)}). `,
+      h("button", { type: "button", class: "link", onclick: () => setBudget(best.n) }, "Chọn mức này"));
   }
 
-  // ─── Charts ────────────────────────────────────────────────────────
   function niceStep(span, count) {
     const raw = span / Math.max(1, count);
     const mag = 10 ** Math.floor(Math.log10(raw || 1));
     const norm = raw / mag;
     return (norm >= 5 ? 10 : norm >= 2 ? 5 : norm >= 1 ? 2 : 1) * mag;
   }
-
   function drawNet() {
     const box = $("#chart-net");
     const W = box.clientWidth;
@@ -382,8 +470,8 @@
     const n = S.rows.length;
     if (!W || !n) return;
     const svg = sv("svg", { viewBox: `0 0 ${W} ${H}` });
-    const L = 66, R = 14, T = 16, B = 26;
-    const stride = Math.max(1, Math.ceil(n / 400));
+    const L = 46, R = 8, T = 10, B = 20;
+    const stride = Math.max(1, Math.ceil(n / 300));
     const pts = [];
     for (let i = 0; i <= n; i += stride) pts.push([i, netOf(i)]);
     if (pts[pts.length - 1][0] !== n) pts.push([n, netOf(n)]);
@@ -392,36 +480,28 @@
     let lo = Math.min(...values);
     let hi = Math.max(...values);
     if (hi - lo < 1) hi = lo + 1;
-    const step = niceStep(hi - lo, 4);
+    const step = niceStep(hi - lo, 3);
     lo = Math.floor(lo / step) * step;
     hi = Math.ceil(hi / step) * step;
     const x = (i) => L + (i / n) * (W - L - R);
     const y = (v) => T + ((hi - v) / (hi - lo)) * (H - T - B);
-
     for (let v = lo; v <= hi + step / 2; v += step) {
       svg.append(sv("line", { class: v === 0 ? "zero" : "grid", x1: L, x2: W - R, y1: y(v), y2: y(v) }));
-      svg.append(sv("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }, num(v)));
+      svg.append(sv("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end" }, v >= 1000 || v <= -1000 ? `${num(v / 1000)}k` : num(v)));
     }
-    for (const share of [0, 0.25, 0.5, 0.75, 1]) {
-      svg.append(sv("text", { x: x(share * n), y: H - 6, "text-anchor": share === 0 ? "start" : share === 1 ? "end" : "middle" }, pct(share, 0)));
+    for (const share of [0, 0.5, 1]) {
+      svg.append(sv("text", { x: x(share * n), y: H - 4, "text-anchor": share === 0 ? "start" : share === 1 ? "end" : "middle" }, `${num(share * n)} khách`));
     }
     const d = pts.map(([i, v], k) => `${k ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
     svg.append(sv("path", { class: "area", d: `${d}L${x(n)},${y(0)}L${x(0)},${y(0)}Z` }));
     svg.append(sv("path", { class: "line", d }));
-
     const nowX = x(S.budgetN);
     svg.append(sv("line", { class: "now", x1: nowX, x2: nowX, y1: T, y2: H - B }));
-    svg.append(sv("circle", { class: "now-dot", cx: nowX, cy: y(netOf(S.budgetN)), r: 5 }));
-    if (best.n > 0) {
-      const bx = x(best.n);
-      const by = y(best.net);
-      svg.append(sv("circle", { class: "best", cx: bx, cy: by, r: 5 }));
-      const right = bx < W * 0.62;
-      svg.append(sv("text", { class: "lbl", x: bx + (right ? 10 : -10), y: Math.max(T + 10, by - 8), "text-anchor": right ? "start" : "end" }, `Cao nhất ${usd(best.net)}`));
-    }
+    svg.append(sv("circle", { class: "now-dot", cx: nowX, cy: y(netOf(S.budgetN)), r: 4 }));
+    if (best.n > 0) svg.append(sv("circle", { class: "best", cx: x(best.n), cy: y(best.net), r: 4 }));
     const cross = sv("line", { class: "cross", y1: T, y2: H - B, visibility: "hidden" });
     svg.append(cross);
-    const hit = sv("rect", { class: "hit click", x: L, y: T, width: W - L - R, height: H - T - B });
+    const hit = sv("rect", { class: "hit", x: L, y: T, width: W - L - R, height: H - T - B });
     const at = (event) => {
       const rect = svg.getBoundingClientRect();
       const px = ((event.clientX - rect.left) / rect.width) * W;
@@ -432,164 +512,121 @@
       cross.setAttribute("x1", x(i));
       cross.setAttribute("x2", x(i));
       cross.setAttribute("visibility", "visible");
-      showTip(event, [`Gọi ${num(i)} khách (${pct(i / n, 0)})`, `Lợi ích ròng ${usd(netOf(i))}`, `Bắt được khoảng ${num(S.cum[i])} khách rời`]);
+      showTip(event, [`Gọi ${num(i)} khách`, `Lợi ích ròng ${usd(netOf(i))}`]);
     });
     hit.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); hideTip(); });
     hit.addEventListener("click", (event) => setBudget(at(event)));
     svg.append(hit);
     box.replaceChildren(svg);
   }
+  new ResizeObserver(() => drawNet()).observe($("#chart-net"));
 
-  function drawDist() {
-    const box = $("#chart-dist");
-    const W = box.clientWidth;
-    const H = box.clientHeight;
-    if (!W || !S.rows.length || !S.policy) return;
-    const bins = 20;
-    const counts = new Array(bins).fill(0);
-    for (const r of S.rows) counts[Math.min(bins - 1, Math.floor(r.p * bins))] += 1;
-    const L = 40, R = 6, T = 26, B = 26;
-    const top = Math.max(...counts);
-    const step = niceStep(top, 4);
-    const hi = Math.ceil(top / step) * step || 1;
-    const x = (p) => L + p * (W - L - R);
-    const y = (v) => T + ((hi - v) / hi) * (H - T - B);
-    const svg = sv("svg", { viewBox: `0 0 ${W} ${H}` });
-    const med = S.policy.medium_cutoff;
-    const high = S.policy.high_cutoff;
-    const zones = [["low", 0, med], ["medium", med, high], ["high", high, 1]];
-    for (const [tier, a, b] of zones) {
-      if (b <= a) continue;
-      svg.append(sv("rect", { class: `zone ${tier}`, x: x(a), y: T - 20, width: x(b) - x(a), height: H - B - T + 20 }));
-      if (x(b) - x(a) > 54) svg.append(sv("text", { class: "lbl", x: (x(a) + x(b)) / 2, y: T - 6, "text-anchor": "middle" }, tierLabel(tier)));
-    }
-    for (let v = 0; v <= hi; v += step) {
-      svg.append(sv("line", { class: "grid", x1: L, x2: W - R, y1: y(v), y2: y(v) }));
-      svg.append(sv("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }, num(v)));
-    }
-    const bw = (W - L - R) / bins;
-    counts.forEach((c, i) => {
-      const rect = sv("rect", { class: "bar", x: x(i / bins) + 1, y: y(c), width: Math.max(1, bw - 2), height: Math.max(0, y(0) - y(c)), rx: 2 });
-      const hit = sv("rect", { class: "hit", x: x(i / bins), y: T, width: bw, height: H - T - B });
-      hit.addEventListener("pointermove", (event) => {
-        rect.classList.add("on");
-        showTip(event, [`${pct(i / bins, 0)} – ${pct((i + 1) / bins, 0)}`, `${num(c)} khách`]);
-      });
-      hit.addEventListener("pointerleave", () => { rect.classList.remove("on"); hideTip(); });
-      svg.append(rect, hit);
-    });
-    for (const cut of [med, high]) svg.append(sv("line", { class: "cut", x1: x(cut), x2: x(cut), y1: T - 20, y2: H - B }));
-    for (const share of [0, 0.25, 0.5, 0.75, 1]) {
-      svg.append(sv("text", { x: x(share), y: H - 6, "text-anchor": share === 0 ? "start" : share === 1 ? "end" : "middle" }, pct(share, 0)));
-    }
-    box.replaceChildren(svg);
-  }
-  const charts = new ResizeObserver(() => { drawNet(); drawDist(); });
-  charts.observe($("#chart-net"));
-  charts.observe($("#chart-dist"));
-
-  function renderTierSplit() {
-    const n = S.rows.length;
-    const p = S.policy;
-    const rules = {
-      high: `p ≥ ${pct(p.high_cutoff, 1)}`,
-      medium: `${pct(p.medium_cutoff, 1)} ≤ p < ${pct(p.high_cutoff, 1)}`,
-      low: `p < ${pct(p.medium_cutoff, 1)}`,
-    };
-    $("#tier-split").replaceChildren(...TIER_ORDER.filter((t) => !(p.fallback && t === "medium")).map((tier) => {
-      const share = S.tierCount[tier] / n;
-      return h("div", { class: "row", title: rules[tier] },
-        badge(tier),
-        h("div", { class: "track" }, h("div", { class: `fill ${tier}`, style: `width:${(share * 100).toFixed(1)}%` })),
-        h("span", { class: "v" }, `${num(S.tierCount[tier])} · ${pct(share, 0)}`));
-    }));
-    $("#dist-sub").textContent = `Số khách theo xác suất rời mạng. Mốc cắt ${pct(p.medium_cutoff, 1)} và ${pct(p.high_cutoff, 1)} của chính sách chia khách thành ba mức rủi ro.`;
-  }
-
-  // ─── Campaign: ranked list ─────────────────────────────────────────
-  const HEADERS = ["Hạng", "Mã khách hàng", "Xác suất rời mạng", "Mức rủi ro", "Hợp đồng", "Thâm niên", "Cước tháng", "Trong danh sách gọi"];
+  // ─── List: table ───────────────────────────────────────────────────
   $("#search").addEventListener("input", (e) => { S.query = e.target.value.trim().toLowerCase(); S.page = 0; renderList(); });
+  document.querySelectorAll(".list .sort").forEach((button) => button.addEventListener("click", () => {
+    S.sort = button.dataset.sort;
+    S.page = 0;
+    renderList();
+  }));
 
   function renderFilters() {
     const filters = [
-      ["budget", "Trong danh sách gọi", S.budgetN],
+      ["call", "Cần gọi", S.budgetN],
+      ...TIERS.filter((t) => S.tierCount[t] > 0).map((t) => [t, tierLabel(t), S.tierCount[t]]),
       ["all", "Tất cả", S.rows.length],
-      ...TIER_ORDER.filter((t) => S.tierCount[t] > 0).map((t) => [t, tierLabel(t), S.tierCount[t]]),
     ];
-    $("#filter-seg").replaceChildren(...filters.map(([id, label, count]) => h("button", {
+    $("#filters").replaceChildren(...filters.map(([id, label, count]) => h("button", {
       type: "button", "aria-pressed": String(S.filter === id),
       onclick: () => { S.filter = id; S.page = 0; renderFilters(); renderList(); },
-    }, label, h("span", { class: "c" }, num(count)))));
+    }, label, h("span", { class: "n" }, num(count)))));
   }
 
   function visibleRows() {
-    return S.rows.filter((r) => {
-      if (S.filter === "budget" && r.rank > S.budgetN) return false;
-      if (TIER_ORDER.includes(S.filter) && r.tier !== S.filter) return false;
+    const rows = S.rows.filter((r) => {
+      if (S.filter === "call" && r.rank > S.budgetN) return false;
+      if (TIERS.includes(S.filter) && r.tier !== S.filter) return false;
       return !S.query || r.customer_id.toLowerCase().includes(S.query);
     });
+    if (S.sort === "charge") rows.sort((a, b) => b.customer.MonthlyCharges - a.customer.MonthlyCharges || a.rank - b.rank);
+    return rows;
   }
 
   function renderList() {
+    document.querySelectorAll(".list .sort").forEach((button) => {
+      button.parentElement.setAttribute("aria-sort", button.dataset.sort === S.sort ? "descending" : "none");
+    });
     const rows = visibleRows();
     const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
     S.page = Math.min(S.page, pages - 1);
-    const slice = rows.slice(S.page * PAGE_SIZE, (S.page + 1) * PAGE_SIZE);
+    const start = S.page * PAGE_SIZE;
+    const slice = rows.slice(start, start + PAGE_SIZE);
     const body = $("#list-body");
     if (!slice.length) {
-      body.replaceChildren(h("tr", { class: "empty-row" }, h("td", { colspan: 8 },
-        S.rows.length ? "Không có khách nào khớp bộ lọc." : "Chưa có dữ liệu.")));
+      const empty = !S.rows.length ? "Chưa có dữ liệu."
+        : S.filter === "call" && S.budgetN === 0 ? "Chưa chọn gọi khách nào: nhập số khách ở Kế hoạch gọi."
+          : "Không có khách nào khớp bộ lọc.";
+      body.replaceChildren(h("tr", { class: "empty-row" }, h("td", { colspan: 6 }, empty)));
     } else {
-      body.replaceChildren(...slice.map((r) => {
+      body.replaceChildren(...slice.map((r, i) => {
         const c = r.customer;
-        const cells = [
-          h("td", { class: "rank" }, num(r.rank)),
-          h("td", { class: "cid" }, r.customer_id),
-          h("td", null, h("div", { class: "pbar" }, h("b", null, pct(r.p, 1)), h("span", null, h("i", { style: `width:${(r.p * 100).toFixed(1)}%` })))),
-          h("td", null, badge(r.tier)),
-          h("td", null, CONTRACT_VI[c.Contract] || c.Contract),
-          h("td", { class: "num" }, `${num(c.tenure)} tháng`),
-          h("td", { class: "num" }, `${money(c.MonthlyCharges)} USD`),
-          h("td", null, r.rank <= S.budgetN ? h("span", { class: "in-list", icon: "check" }, "Gọi") : ""),
-        ];
-        cells.forEach((td, i) => { td.dataset.l = HEADERS[i]; });
-        const open = () => openCustomer(r);
-        return h("tr", { tabindex: 0, onclick: open, onkeydown: (e) => { if (e.key === "Enter") open(); } }, cells);
+        const open = () => openDrawer(rows, start + i);
+        return h("tr", {
+          tabindex: 0, "data-row": r.row, onclick: open,
+          onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } },
+        },
+        h("td", { class: "rank" }, num(r.rank)),
+        h("td", { class: "cid" }, r.customer_id, S.filter !== "call" && r.rank <= S.budgetN ? h("span", { class: "tag call call-mark" }, "Gọi") : null),
+        h("td", { class: "c-risk" }, h("span", { class: "risk" }, tag(r.tier), h("b", null, pct(r.p)))),
+        h("td", { class: "signs" }, r.signs.slice(0, 3).join(" · ") || "—"),
+        h("td", { class: "offer-cell", title: r.offer ? `${r.offer.label}: nguy cơ ước tính còn ${pct(r.offer.churn_probability)}` : null }, r.offer
+          ? [OFFER_SHORT[r.offer.code] || r.offer.label, h("small", null, ` còn ${pct(r.offer.churn_probability)}`)]
+          : h("span", { class: "muted" }, "—")),
+        h("td", { class: "num c-charge" }, `${money(c.MonthlyCharges)} USD`));
       }));
     }
-    const from = rows.length ? S.page * PAGE_SIZE + 1 : 0;
-    const to = Math.min(rows.length, (S.page + 1) * PAGE_SIZE);
     $("#pager").replaceChildren(
-      h("span", null, rows.length ? `${num(from)}–${num(to)} trong ${num(rows.length)} khách` : ""),
+      h("span", null, rows.length ? `${num(start + 1)}–${num(Math.min(rows.length, start + PAGE_SIZE))} trong ${num(rows.length)} khách` : ""),
       h("div", { class: "pbtns" },
-        h("button", { type: "button", disabled: S.page === 0, "aria-label": "Trang trước", onclick: () => { S.page -= 1; renderList(); } }, "‹ Trước"),
-        h("button", { type: "button", disabled: S.page >= pages - 1, "aria-label": "Trang sau", onclick: () => { S.page += 1; renderList(); } }, "Sau ›")));
+        h("button", { type: "button", disabled: S.page === 0, onclick: () => { S.page -= 1; renderList(); } }, "‹ Trước"),
+        h("button", { type: "button", disabled: S.page >= pages - 1, onclick: () => { S.page += 1; renderList(); } }, "Sau ›")));
+    markOpenRow();
   }
 
   $("#btn-export").addEventListener("click", () => {
     const rows = S.rows.filter((r) => r.rank <= S.budgetN);
     if (!rows.length) {
-      notice("Danh sách gọi đang trống: tăng ngân sách liên hệ trước khi xuất.");
+      notice("Danh sách gọi đang trống: nhập số khách sẽ gọi trước khi xuất.");
       return;
     }
-    const head = ["hang", "ma_khach_hang", "xac_suat_roi_mang", "muc_rui_ro", "hop_dong", "tham_nien_thang", "cuoc_thang_usd", "thanh_toan", "internet"];
-    const quote = (v) => (/[",\n;]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
-    const lines = rows.map((r) => [r.rank, r.customer_id, r.p.toFixed(4), tierLabel(r.tier), r.customer.Contract,
-      r.customer.tenure, r.customer.MonthlyCharges, r.customer.PaymentMethod, r.customer.InternetService].map(quote).join(","));
-    const blob = new Blob(["﻿" + [head.join(","), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" });
-    const today = new Date();
-    const stamp = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-    const link = h("a", { href: URL.createObjectURL(blob), download: `danh_sach_lien_he_${stamp}.csv` });
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    const columns = [
+      { title: "Hạng", format: "int", width: 7 },
+      { title: "Mã khách hàng", width: 15 },
+      { title: "Nguy cơ rời mạng", format: "percent", width: 11 },
+      { title: "Mức nguy cơ", width: 12 },
+      { title: "Dấu hiệu", width: 58 },
+      { title: "Ưu đãi nên thử", width: 30 },
+      { title: "Nguy cơ sau ưu đãi", format: "percent", width: 12 },
+      { title: "Hợp đồng", width: 12 },
+      { title: "Số tháng đã dùng", format: "int", width: 10 },
+      { title: "Cước tháng (USD)", format: "money", width: 12 },
+      { title: "Thanh toán", width: 22 },
+      { title: "Internet", width: 12 },
+      { title: "Kết quả cuộc gọi", width: 22 },
+      { title: "Ghi chú", width: 32 },
+    ];
+    const data = rows.map((r) => {
+      const c = r.customer;
+      return [r.rank, r.customer_id, r.p, tierLabel(r.tier), r.signs.join("; "), r.offer?.label ?? "",
+        r.offer?.churn_probability ?? "", CONTRACT_VI[c.Contract] || c.Contract, c.tenure, c.MonthlyCharges,
+        PAYMENT_VI[c.PaymentMethod] || c.PaymentMethod, INTERNET_VI[c.InternetService] || c.InternetService, "", ""];
+    });
+    download(window.makeXlsx({ sheet: "Danh sách gọi", columns, rows: data }), `danh_sach_goi_${today()}.xlsx`, XLSX_TYPE);
   });
 
-  // Drag and drop a CSV anywhere on the campaign screen.
+  // Drag and drop a file anywhere on the list screen.
   const drop = $("#drop");
   let dragDepth = 0;
-  const isFileDrag = (e) => document.body.dataset.view === "campaign" && [...(e.dataTransfer?.types || [])].includes("Files");
+  const isFileDrag = (e) => document.body.dataset.view === "list" && [...(e.dataTransfer?.types || [])].includes("Files");
   window.addEventListener("dragenter", (e) => { if (isFileDrag(e)) { dragDepth += 1; drop.hidden = false; } });
   window.addEventListener("dragleave", (e) => { if (isFileDrag(e) && --dragDepth <= 0) { dragDepth = 0; drop.hidden = true; } });
   window.addEventListener("dragover", (e) => { if (isFileDrag(e)) e.preventDefault(); });
@@ -602,10 +639,166 @@
     if (file) uploadFile(file);
   });
 
-  // ─── Customer analysis ─────────────────────────────────────────────
+  // File guide and the Excel template (header and 20 customers of the sample file).
+  const guide = $("#guide");
+  $("#btn-guide").addEventListener("click", () => guide.showModal());
+  guide.addEventListener("click", (e) => { if (e.target === guide || e.target.closest("[data-close]")) guide.close(); });
+  $("#btn-template").addEventListener("click", async () => {
+    try {
+      const lines = (await sampleCsv()).trim().split(/\r?\n/);
+      const header = lines[0].split(",");
+      const formats = { tenure: "int", SeniorCitizen: "int", MonthlyCharges: "money", TotalCharges: "money" };
+      const columns = header.map((title) => ({ title, format: formats[title] || "text", width: title === "PaymentMethod" ? 24 : 15 }));
+      const rows = lines.slice(1, 21).map((line) => line.split(","));
+      download(window.makeXlsx({ sheet: "Khách hàng", columns, rows }), "mau_file_khach_hang.xlsx", XLSX_TYPE);
+    } catch (e) {
+      notice(e.message);
+    }
+  });
+
+  // ─── Customer detail ───────────────────────────────────────────────
+  // ctx: { inCall, rank, total } when opened from the list; null on the check screen.
+  function renderDetail(c, p, tierCode, info, ctx) {
+    const policy = S.policy;
+    const label = tierLabel(tierCode).toLowerCase();
+    let decision;
+    if (ctx) {
+      decision = ctx.inCall ? "Gọi trong đợt này"
+        : tierCode === "high" ? "Nguy cơ cao nhưng ngoài số khách đã chọn gọi"
+          : tierCode === "medium" ? "Theo dõi, chưa cần gọi đợt này" : "Không cần gọi";
+    } else {
+      decision = policy?.tiers?.[tierCode]?.action || "";
+    }
+    const node = h("div", { class: "detail" });
+
+    const med = policy?.medium_cutoff ?? 0.25;
+    const high = policy?.high_cutoff ?? 0.5;
+    node.append(h("div", { class: "d-sec" },
+      h("div", { class: "d-top" },
+        h("div", { class: `d-pct ${tierCode}` }, pct(p)),
+        h("div", { class: "d-top-r" },
+          h("div", null, tag(tierCode, `Nguy cơ ${label}`), ctx?.inCall ? [" ", h("span", { class: "tag call" }, "Trong danh sách gọi")] : null),
+          h("div", { class: "d-decision" }, decision))),
+      h("div", { class: "meter", "aria-hidden": "true" },
+        h("span", { class: "low", style: `width:${med * 100}%` }),
+        h("span", { class: "medium", style: `width:${(high - med) * 100}%` }),
+        h("span", { class: "high", style: `width:${(1 - high) * 100}%` }),
+        h("i", { style: `left:${p * 100}%` })),
+      h("div", { class: "meter-ticks", "aria-hidden": "true" }, h("span", null, "0%"), h("span", null, "Xác suất rời mạng"), h("span", null, "100%"))));
+
+    node.append(h("section", { class: "d-sec" }, h("h3", null, "Thông tin khách hàng"),
+      h("dl", { class: "kv" }, profile(c).flatMap(([k, v]) => [h("dt", null, k), h("dd", null, v)]))));
+
+    const why = h("section", { class: "d-sec" }, h("h3", null, `Vì sao nguy cơ ${label}`));
+    if (!info) why.append(h("p", { class: "loading" }, "Đang phân tích…"));
+    else if (!info.explanation.length) why.append(h("p", { class: "muted" }, "Chưa có giải thích cho khách này."));
+    else {
+      const strength = { high: "mạnh", medium: "", low: "nhẹ" };
+      why.append(h("ul", { class: "factors" }, info.explanation.map((f) => {
+        const up = f.contribution > 0;
+        return h("li", { class: up ? "up" : "down" },
+          h("span", { class: "arrow", "aria-hidden": "true" }, up ? "↑" : "↓"),
+          h("span", null, factorText(f.feature, f.value, c)),
+          h("span", { class: "eff" }, `${up ? "tăng" : "giảm"} nguy cơ${strength[f.impact] ? ` ${strength[f.impact]}` : ""}`));
+      })), h("p", { class: "fine" }, "Các yếu tố ảnh hưởng nhiều nhất tới điểm của khách này theo mô hình; là mối liên hệ học từ dữ liệu, không phải nguyên nhân chắc chắn."));
+    }
+    node.append(why);
+
+    const offers = h("section", { class: "d-sec" }, h("h3", null, "Ưu đãi nên thử"));
+    let best = null;
+    if (!info) offers.append(h("p", { class: "loading" }, "Đang tính…"));
+    else if (!info.offers.length) offers.append(h("p", { class: "muted" }, "Khách đã có hợp đồng 2 năm, thanh toán tự động và các gói hỗ trợ: không còn ưu đãi nào trong danh mục để thử."));
+    else {
+      best = info.offers[0].change <= -0.01 ? info.offers[0] : null;
+      offers.append(h("div", { class: "table-wrap" }, h("table", { class: "table offers" },
+        h("thead", null, h("tr", null, h("th", null, "Ưu đãi"), h("th", { class: "num" }, "Nguy cơ sau ưu đãi"), h("th", { class: "num" }, "Thay đổi"))),
+        h("tbody", null, info.offers.map((o) => {
+          const diff = o.change * 100;
+          return h("tr", { class: o === best ? "best" : null },
+            h("td", null, o.label),
+            h("td", { class: "num" }, pct(o.churn_probability)),
+            h("td", { class: "num" }, h("span", { class: `delta${diff > 0 ? " up" : ""}` }, `${diff > 0 ? "+" : "−"}${Math.abs(diff).toFixed(0)} điểm`)));
+        })))),
+      h("p", { class: "fine" }, "Mô hình ước tính nguy cơ nếu khách nhận ưu đãi; chưa phải kết quả đo thực tế."));
+    }
+    node.append(offers);
+
+    const calling = ctx ? ctx.inCall : tierCode === "high";
+    const script = h("section", { class: "d-sec" }, h("h3", null, calling ? "Gợi ý khi gọi" : "Việc cần làm"));
+    if (calling) script.append(info ? h("ol", { class: "script" }, callScript(c, best).map((t) => h("li", null, t))) : h("p", { class: "loading" }, "Đang tính…"));
+    else script.append(h("p", null, tierCode === "low" ? "Không cần gọi trong đợt này; tiếp tục chăm sóc như bình thường."
+      : tierCode === "medium" ? "Theo dõi: xem lại ở lần chấm điểm sau, hoặc gọi nếu tổng đài còn năng lực."
+        : "Tăng số khách sẽ gọi trong Kế hoạch gọi để đưa khách này vào danh sách."));
+    node.append(script);
+    return node;
+  }
+
+  async function explainCustomer(c) {
+    const r = await getJson("/predict", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(c) });
+    return { explanation: r.explanation || [], offers: r.offers || [] };
+  }
+
+  // ─── Drawer ────────────────────────────────────────────────────────
+  const drawer = $("#drawer");
+  $("#drawer-close").addEventListener("click", () => drawer.close());
+  drawer.addEventListener("click", (e) => { if (e.target === drawer) drawer.close(); });
+  drawer.addEventListener("close", () => {
+    S.drawer.index = -1;
+    markOpenRow();
+    const opener = S.drawer.opener;
+    if (opener?.isConnected) opener.focus();
+  });
+  $("#drawer-prev").addEventListener("click", () => showDrawerRow(S.drawer.index - 1));
+  $("#drawer-next").addEventListener("click", () => showDrawerRow(S.drawer.index + 1));
+  drawer.addEventListener("keydown", (e) => {
+    if (e.target.closest("input, select, textarea")) return;
+    if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); showDrawerRow(S.drawer.index + 1); }
+    if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); showDrawerRow(S.drawer.index - 1); }
+  });
+
+  function openDrawer(rows, index) {
+    S.drawer.rows = rows;
+    S.drawer.opener = document.activeElement;
+    if (!drawer.open) drawer.showModal();
+    showDrawerRow(index);
+    $("#drawer-close").focus();
+  }
+  function markOpenRow() {
+    const r = S.drawer.rows[S.drawer.index];
+    document.querySelectorAll("#list-body tr").forEach((tr) => tr.classList.toggle("open", drawer.open && r && tr.dataset.row === String(r.row)));
+  }
+
+  async function showDrawerRow(index) {
+    const rows = S.drawer.rows;
+    if (index < 0 || index >= rows.length) return;
+    S.drawer.index = index;
+    const r = rows[index];
+    const token = ++S.drawer.token;
+    $("#drawer-title").textContent = `Khách ${r.customer_id}`;
+    $("#drawer-sub").textContent = `Hạng ${num(r.rank)} / ${num(S.rows.length)} theo nguy cơ · cước ${money(r.customer.MonthlyCharges)} USD/tháng`;
+    $("#drawer-pos").textContent = `${num(index + 1)} / ${num(rows.length)}`;
+    $("#drawer-prev").disabled = index === 0;
+    $("#drawer-next").disabled = index === rows.length - 1;
+    markOpenRow();
+    const ctx = { inCall: r.rank <= S.budgetN };
+    const body = $("#drawer-body");
+    const cached = S.details.get(r.row);
+    body.replaceChildren(renderDetail(r.customer, r.p, r.tier, cached, ctx));
+    body.scrollTop = 0;
+    if (cached) return;
+    try {
+      const info = await explainCustomer(r.customer);
+      S.details.set(r.row, info);
+      if (token === S.drawer.token) body.replaceChildren(renderDetail(r.customer, r.p, r.tier, info, ctx));
+    } catch (e) {
+      if (token === S.drawer.token) body.querySelectorAll(".loading").forEach((p) => { p.textContent = `Không tải được: ${e.message}`; });
+    }
+  }
+
+  // ─── Check one customer ────────────────────────────────────────────
   const form = $("#predict-form");
   const F = form.elements;
-  form.addEventListener("submit", (e) => { e.preventDefault(); predict(); });
+  form.addEventListener("submit", (e) => { e.preventDefault(); check(); });
   form.addEventListener("change", (e) => {
     if (e.target.name === "InternetService" || e.target.name === "PhoneService") syncServices();
     markStale();
@@ -614,15 +807,13 @@
   document.querySelectorAll("[data-sample]").forEach((button) => {
     button.addEventListener("click", async () => {
       try {
-        S.context = null;
         await fillSample(button.dataset.sample);
-        await predict();
+        await check();
       } catch (e) {
         notice(e.message);
       }
     });
   });
-  $("#btn-back").addEventListener("click", () => { location.hash = "#chien-dich"; });
 
   // The add-on services exist only with internet, extra lines only with phone (the API checks it too).
   function syncServices() {
@@ -646,33 +837,13 @@
     samplesPromise ||= getJson("/samples").catch((e) => { samplesPromise = null; throw e; });
     const sample = (await samplesPromise)[name];
     if (!sample) throw new Error(`Không có khách mẫu "${name}". Dùng ?sample=high hoặc ?sample=low.`);
-    fillForm(sample);
-    setContext(null, name === "high" ? "Khách mẫu rủi ro cao" : "Khách mẫu rủi ro thấp");
-  }
-  function fillForm(customer) {
-    F.InternetService.value = customer.InternetService;
-    F.PhoneService.value = customer.PhoneService;
+    F.InternetService.value = sample.InternetService;
+    F.PhoneService.value = sample.PhoneService;
     syncServices();
-    for (const [key, value] of Object.entries(customer)) {
+    for (const [key, value] of Object.entries(sample)) {
       const field = F.namedItem(key);
-      if (!field) continue; // TotalCharges: accepted by the API, not used by the model
-      field.value = String(value);
+      if (field) field.value = String(value); // TotalCharges: accepted by the API, not used by the model
     }
-  }
-  function setContext(row, title) {
-    S.context = row;
-    $("#btn-back").hidden = !row;
-    $("#customer-title").textContent = row ? `Khách ${row.customer_id}` : title || "Phân tích một khách hàng";
-    $("#customer-lede").textContent = row
-      ? `Hạng ${num(row.rank)} trên ${num(S.rows.length)} khách của file, ${row.rank <= S.budgetN ? "nằm" : "không nằm"} trong danh sách gọi hiện tại.`
-      : "Nhập hồ sơ hoặc chọn khách mẫu, rồi bấm Phân tích. Kết quả cập nhật cả giải thích và kịch bản giữ chân.";
-  }
-  function openCustomer(row) {
-    S.customerShown = true;
-    fillForm(row.customer);
-    setContext(row);
-    location.hash = "#khach-hang";
-    predict({ instant: true });
   }
 
   function collectForm() {
@@ -687,15 +858,15 @@
   }
 
   function markStale() {
-    const result = $("#result");
-    if (result.hidden) return;
-    result.classList.add("stale-on");
-    $("#stale-note").hidden = false;
+    const box = $("#check-result");
+    if (!box.querySelector(".detail") || box.classList.contains("stale")) return;
+    box.classList.add("stale");
+    box.prepend(h("p", { class: "stale-note" }, "Hồ sơ đã thay đổi. Bấm Kiểm tra để cập nhật."));
   }
 
-  async function predict({ instant = false } = {}) {
+  async function check() {
     await ready;
-    const token = ++S.predictToken;
+    const token = ++S.checkToken;
     const data = collectForm();
     const button = $("#btn-predict");
     button.disabled = true;
@@ -703,15 +874,21 @@
     button.querySelector(".btn-loading").hidden = false;
     document.body.dataset.state = "loading";
     try {
-      const result = await getJson("/predict", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
-      });
-      if (token !== S.predictToken) return;
+      const r = await getJson("/predict", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+      if (token !== S.checkToken) return;
+      if (r.policy) S.policy = r.policy;
       notice("");
-      renderResult(result, data, instant);
-      whatIf(data, result.churn_probability, token);
+      const box = $("#check-result");
+      box.classList.remove("stale");
+      box.replaceChildren(renderDetail(data, r.churn_probability, r.tier, { explanation: r.explanation || [], offers: r.offers || [] }, null));
+      document.body.dataset.tier = r.tier;
+      document.body.dataset.state = "done";
+      if (window.innerWidth < 1100) {
+        const top = box.getBoundingClientRect().top;
+        if (top < 0 || top > window.innerHeight * 0.6) box.scrollIntoView({ block: "start" });
+      }
     } catch (e) {
-      if (token !== S.predictToken) return;
+      if (token !== S.checkToken) return;
       document.body.dataset.state = "error";
       notice(e.message);
     } finally {
@@ -721,196 +898,68 @@
     }
   }
 
-  function renderResult(r, data, instant) {
-    const policy = r.policy || S.policy;
-    S.policy = policy;
-    const prob = $("#probability-value");
-    prob.textContent = pct(r.churn_probability, PCT_DIGITS);
-    prob.className = `hero-v ${r.tier}`;
-    const tierBadge = $("#risk-badge");
-    tierBadge.className = `badge ${r.tier}`;
-    tierBadge.replaceChildren();
-    tierBadge.insertAdjacentHTML("afterbegin", ICONS[r.tier]);
-    tierBadge.append(`Mức rủi ro: ${r.tier_label}`);
-    $("#action-text").textContent = r.action;
-    $("#tier-reason").textContent = r.tier_reason;
-
-    const zones = document.querySelectorAll("#scale .z");
-    const med = policy.medium_cutoff;
-    const high = policy.high_cutoff;
-    zones[0].style.width = `${med * 100}%`;
-    zones[1].style.width = `${(high - med) * 100}%`;
-    zones[2].style.width = `${(1 - high) * 100}%`;
-    $("#scale-marker").style.left = `${r.churn_probability * 100}%`;
-    const ticks = [[0, "0%"], [med, pct(med, 1)], [high, pct(high, 1)], [1, "100%"]];
-    $("#scale-ticks").replaceChildren(...ticks.filter(([v], i) => i === 0 || v !== ticks[i - 1][0])
-      .map(([v, text]) => h("span", { style: `left:${v * 100}%` }, text)));
-
-    renderContributions(r.explanation || [], data);
-    $("#recommendation-text").textContent = r.recommendation;
-
-    $("#result-empty").hidden = true;
-    const result = $("#result");
-    result.hidden = false;
-    result.classList.remove("stale-on");
-    $("#stale-note").hidden = true;
-    document.body.dataset.tier = r.tier;
-    document.body.dataset.state = "done";
-    if (window.innerWidth < 1060) {
-      const top = result.getBoundingClientRect().top;
-      if (top < 0 || top > window.innerHeight * 0.6) result.scrollIntoView({ behavior: instant ? "auto" : "smooth", block: "start" });
-    }
-  }
-
-  function optionText(name, value) {
-    const field = F.namedItem(name);
-    if (field?.tagName === "SELECT") {
-      const option = [...field.options].find((o) => o.value === String(value));
-      if (option) return option.textContent;
-    }
-    return String(value);
-  }
-  function featureLabel(name) {
-    if (ENGINEERED[name]) return ENGINEERED[name];
-    const label = document.querySelector(`label[for="${name}"] .label-text`);
-    return label ? label.textContent : name;
-  }
-  function featureValue(name, value, data) {
-    const n = Number(value);
-    switch (name) {
-      case "tenure": return `${num(n)} tháng`;
-      case "MonthlyCharges": return `${money(n)} USD`;
-      case "charges_per_tenure": return `${money(data.MonthlyCharges)} USD cước, ${num(data.tenure)} tháng thâm niên`;
-      case "total_additional_services": return `${num(n)} trên 6 dịch vụ`;
-      case "streaming_services":
-      case "security_support_services": return `${num(n)} trên 2 gói`;
-      case "is_high_risk_contract":
-      case "has_bundle": return n === 1 ? "Có" : "Không";
-      default: return optionText(name, value);
-    }
-  }
-  function renderContributions(items, data) {
-    const box = $("#contrib");
-    if (!items.length) {
-      box.replaceChildren(h("p", { class: "muted" }, "Chưa có giải thích cho khách này."));
-      return;
-    }
-    const max = Math.max(...items.map((i) => Math.abs(i.contribution))) || 1;
-    box.replaceChildren(...items.map((item) => {
-      const up = item.contribution > 0;
-      const width = (Math.abs(item.contribution) / max) * 50;
-      return h("div", { class: "crow", title: `${up ? "+" : "−"}${dec(Math.abs(item.contribution), 3)} điểm của rừng` },
-        h("div", { class: "cl" }, featureLabel(item.feature), h("small", null, featureValue(item.feature, item.value, data))),
-        h("div", { class: "cb" }, h("i", { class: up ? "up" : "down", style: `width:${width.toFixed(1)}%` })));
-    }));
-  }
-
-  async function whatIf(base, baseP, token) {
-    const box = $("#whatif");
-    const options = SCENARIOS.filter((s) => s.when(base));
-    if (!options.length) {
-      box.replaceChildren(h("div", { class: "wrow none" }, "Khách đã có hợp đồng 2 năm, thanh toán tự động và các gói hỗ trợ: không còn kịch bản nào để thử."));
-      return;
-    }
-    box.replaceChildren(h("div", { class: "wrow none" }, "Đang tính các kịch bản…"));
-    const results = await Promise.all(options.map((s) => getJson("/predict?explain=false", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...base, ...s.change }),
-    }).then((r) => ({ s, r })).catch(() => null)));
-    if (token !== S.predictToken) return;
-    const ok = results.filter(Boolean).sort((a, b) => a.r.churn_probability - b.r.churn_probability);
-    if (!ok.length) {
-      box.replaceChildren(h("div", { class: "wrow none" }, "Không tính được kịch bản lúc này."));
-      return;
-    }
-    box.replaceChildren(...ok.map(({ s, r }) => {
-      const diff = (r.churn_probability - baseP) * 100;
-      const sign = diff > 0 ? "+" : diff < 0 ? "−" : "±";
-      return h("div", { class: "wrow" },
-        h("span", null, s.label),
-        h("span", { class: "wp" }, `${pct(baseP, 1)} → `, h("b", null, pct(r.churn_probability, 1)),
-          h("span", { class: `delta${diff > 0 ? " up" : ""}` }, `  ${sign}${Math.abs(diff).toFixed(1).replace(".", ",")} điểm`)),
-        badge(r.tier));
-    }));
-  }
-
-  // ─── Model card ────────────────────────────────────────────────────
+  // ─── Model screen ──────────────────────────────────────────────────
   async function showModelCard() {
     if (S.cardShown) return;
     await ready;
     const c = S.card;
     if (!c || !c.test_metrics) {
-      $("#model-lede").textContent = "Chưa tải được thẻ mô hình.";
+      $("#model-lede").textContent = "Chưa tải được thông tin mô hình.";
       return;
     }
     S.cardShown = true;
     const m = c.test_metrics;
     const meta = c.metadata || {};
-    $("#model-lede").textContent = `${c.name}, bản ${c.release}${meta.model_version ? ` (${meta.model_version})` : ""}. `
-      + `Huấn luyện trên ${num(c.data.train)} khách IBM Telco, đánh giá trên ${num(c.data.test)} khách mô hình chưa thấy.`;
-    const kpi = (label, value, sub) => h("div", { class: "kpi" }, h("span", { class: "kpi-l" }, label), h("strong", null, value), h("span", { class: "kpi-s" }, sub));
-    $("#model-kpis").replaceChildren(
-      kpi("AP trên tập test", dec(m.average_precision), `chọn ngẫu nhiên chỉ đạt ${dec(m.baseline_average_precision)}`),
-      kpi("ROC-AUC", dec(m.roc_auc), "khả năng xếp khách rời lên trước"),
-      kpi("Sai số hiệu chỉnh (ECE)", dec(m.ece), `trước hiệu chỉnh: ${dec(m.ece_before_calibration)}`),
-      kpi("Brier", dec(m.brier), `trước hiệu chỉnh: ${dec(m.brier_before_calibration)}`),
-      h("p", { class: "model-kpi-note" }, "Xác suất đã hiệu chỉnh: trong nhóm khách được dự đoán 30%, khoảng 30% thực sự rời mạng. Nhờ vậy tổng xác suất dùng được để ước tính số khách rời và lợi ích của chiến dịch."));
-
-    const ap = Object.entries(c.ten_splits.average_precision).sort((a, b) => b[1][0] - a[1][0]);
-    $("#cmp-bars").replaceChildren(...ap.map(([name, [mean, sd]]) => h("div", { class: `brow${name === "RandomForest" ? " me" : ""}` },
-      h("span", null, MODEL_NAMES[name] || name),
-      h("div", { class: "track" }, h("div", { class: "fill", style: `width:${(mean * 100).toFixed(1)}%` })),
-      h("span", { class: "v" }, `${dec(mean)} ± ${dec(sd)}`))),
-    h("p", { class: "note" }, "Random Forest ngang hồi quy logistic và SVM, hơn có ý nghĩa KNN và cây quyết định (kiểm định t hiệu chỉnh, Holm). Nhóm chọn RF vì ổn định nhất trên cả ba bộ dữ liệu."));
-
-    const k = S.policy?.k;
-    $("#k-bars").replaceChildren(...c.top_k_policy.rows.map((row) => {
-      const line = (cls, v) => h("div", { class: "line" }, h("div", { class: "track" }, h("div", { class: `fill ${cls}`, style: `width:${(v * 100).toFixed(1)}%` })), h("span", { class: "v" }, dec(v, 2)));
-      return h("div", { class: `krow${row.k === k ? " me" : ""}` },
-        h("div", { class: "kl" }, `Top ${pct(row.k, 0)}`, h("small", null, row.k === k ? "đang dùng" : `lift ${dec(row.lift, 2)}`)),
-        h("div", { class: "two" }, line("prec", row.precision), line("rec", row.recall)));
-    }));
-
     const p = S.policy;
+    $("#model-lede").textContent = "Mô hình chấm điểm nguy cơ rời mạng của từng khách, từ 0 đến 100%, dựa trên hợp đồng, "
+      + `dịch vụ, cước và thông tin khách. Mô hình học từ ${num(c.data.train)} khách của bộ dữ liệu mẫu IBM Telco (bản ${c.release}).`;
+    $("#m-test").textContent = num(c.data.test);
+    $("#m-base").textContent = pct(m.baseline_average_precision, 1);
+
+    $("#k-table tbody").replaceChildren(...c.top_k_policy.rows.map((row) => h("tr", { class: row.k === p?.k ? "me" : null },
+      h("td", null, `${pct(row.k)} số khách${row.k === p?.k ? " (đang dùng)" : ""}`),
+      h("td", { class: "num" }, pct(row.precision)),
+      h("td", { class: "num" }, pct(row.recall)),
+      h("td", { class: "num" }, `gấp ${dec(row.lift, 1)} lần`))));
+
     const rules = p.fallback
-      ? [["high", `p ≥ ${pct(p.high_cutoff, PCT_DIGITS)}`], ["low", `p < ${pct(p.high_cutoff, PCT_DIGITS)}`]]
-      : [["high", `p ≥ ${pct(p.high_cutoff, PCT_DIGITS)}`], ["medium", `${pct(p.medium_cutoff, PCT_DIGITS)} ≤ p < ${pct(p.high_cutoff, PCT_DIGITS)}`], ["low", `p < ${pct(p.medium_cutoff, PCT_DIGITS)}`]];
-    $("#policy-legend").replaceChildren(...rules.map(([tier, rule]) => h("div", { class: "t" }, badge(tier), h("span", { class: "rule" }, rule), h("span", { class: "act" }, p.tiers[tier].action))));
+      ? [["high", `từ ${pct(p.high_cutoff, PCT_DIGITS)}`], ["low", `dưới ${pct(p.high_cutoff, PCT_DIGITS)}`]]
+      : [["high", `từ ${pct(p.high_cutoff, PCT_DIGITS)}`], ["medium", `từ ${pct(p.medium_cutoff, PCT_DIGITS)} đến dưới ${pct(p.high_cutoff, PCT_DIGITS)}`], ["low", `dưới ${pct(p.medium_cutoff, PCT_DIGITS)}`]];
+    $("#tier-table tbody").replaceChildren(...rules.map(([tier, rule]) => h("tr", null, h("td", null, tag(tier)), h("td", null, rule), h("td", null, p.tiers[tier].action))));
     $("#policy-note").textContent = p.fallback
       ? (p.note || "Đang dùng chính sách dự phòng một ngưỡng.")
-      : `Ngân sách k = ${pct(p.k, 0)}: hai mốc cắt là phân vị ${pct(1 - p.k, 0)} và ${pct(1 - 2 * p.k, 0)} của xác suất trên tập validation, nên khoảng ${pct(p.k, 0)} khách rơi vào mức Cao. k là giả định về năng lực gọi của tổng đài, không chọn theo chi phí.`;
+      : `Mốc cắt được chọn để khoảng ${pct(p.k)} khách rơi vào mức Cao, theo năng lực gọi giả định của tổng đài. Ở màn hình Danh sách cần gọi có thể đổi số khách sẽ gọi.`;
+    $("#limits").replaceChildren(...(c.limitations || []).map((text) => h("li", null, text)));
 
+    $("#metrics-table tbody").replaceChildren(...[
+      ["AP (Average Precision)", dec(m.average_precision), `chọn ngẫu nhiên: ${dec(m.baseline_average_precision)}`],
+      ["ROC-AUC", dec(m.roc_auc), "khả năng xếp khách rời lên trước khách ở lại"],
+      ["Sai số hiệu chỉnh (ECE)", dec(m.ece), `trước hiệu chỉnh: ${dec(m.ece_before_calibration)}`],
+      ["Brier", dec(m.brier), `trước hiệu chỉnh: ${dec(m.brier_before_calibration)}`],
+    ].map(([k, v, note]) => h("tr", null, h("th", { scope: "row" }, k), h("td", { class: "num" }, v), h("td", { class: "muted" }, note))));
+    const ap = Object.entries(c.ten_splits.average_precision).sort((a, b) => b[1][0] - a[1][0]);
+    $("#cmp-table tbody").replaceChildren(...ap.map(([name, [mean, sd]]) => h("tr", { class: name === "RandomForest" ? "me" : null },
+      h("td", null, MODEL_NAMES[name] || name), h("td", { class: "num" }, `${dec(mean)} ± ${dec(sd)}`))));
     const params = meta.rf_best_params || {};
     const facts = [
-      ["Dữ liệu", `${c.data.name}: ${num(c.data.customers)} khách, ${pct(c.data.churn_rate)} rời mạng`],
-      ["Chia dữ liệu", `${num(c.data.train)} huấn luyện · ${num(c.data.validation)} validation · ${num(c.data.test)} test (seed 42)`],
+      ["Dữ liệu", `${c.data.name}: ${num(c.data.customers)} khách, ${pct(c.data.churn_rate, 1)} rời mạng`],
+      ["Chia dữ liệu", `${num(c.data.train)} huấn luyện · ${num(c.data.validation)} validation · ${num(c.data.test)} kiểm tra (seed 42)`],
       ["Đầu vào", `${c.data.input_columns} cột hồ sơ và 6 đặc trưng tạo thêm; bỏ TotalCharges vì trùng thông tin`],
       ["Rừng ngẫu nhiên", `${params.classifier__n_estimators ?? "—"} cây, sâu tối đa ${params.classifier__max_depth ?? "—"}, max_features ${params.classifier__max_features ?? "—"}, lá tối thiểu ${params.classifier__min_samples_leaf ?? "—"}`],
-      ["Hiệu chỉnh", "Platt (sigmoid), 5 fold, một rừng"],
+      ["Hiệu chỉnh xác suất", "Platt (sigmoid), 5 fold, một rừng"],
       ["Môi trường", `scikit-learn ${meta.sklearn_version || "—"} · Python ${meta.python_version || "—"}`],
-      ["Mã băm dữ liệu", meta.dataset_sha256 ? `${meta.dataset_sha256.slice(0, 16)}…` : "—"],
     ];
     $("#facts").replaceChildren(...facts.flatMap(([dt, dd]) => [h("dt", null, dt), h("dd", null, dd)]));
-    $("#limits").replaceChildren(...(c.limitations || []).map((text) => h("li", null, text)));
   }
-
   $("#curl").textContent = $("#curl").textContent.replace("{origin}", API);
-  $("#btn-copy").addEventListener("click", async (e) => {
-    try {
-      await navigator.clipboard.writeText($("#curl").textContent);
-      e.target.textContent = "Đã chép";
-    } catch {
-      e.target.textContent = "Không chép được";
-    }
-    setTimeout(() => { e.target.textContent = "Sao chép"; }, 1600);
-  });
 
   // ─── Start ─────────────────────────────────────────────────────────
   const sample = new URLSearchParams(location.search).get("sample");
   if (sample) {
-    S.customerShown = true;
-    if (location.hash !== "#khach-hang") history.replaceState(null, "", `${location.search}#khach-hang`);
+    S.checkShown = true;
+    if (location.hash !== "#kiem-tra") history.replaceState(null, "", `${location.search}#kiem-tra`);
     route();
-    fillSample(sample).then(() => predict({ instant: true })).catch((e) => {
+    fillSample(sample).then(() => check()).catch((e) => {
       document.body.dataset.state = "error";
       notice(e.message);
     });

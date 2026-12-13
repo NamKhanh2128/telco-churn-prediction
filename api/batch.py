@@ -1,12 +1,14 @@
 """
-Batch scoring of a CSV of customers (POST /batch).
+Batch scoring of a CSV or Excel file of customers (POST /batch).
 
-The CSV has one row per customer and the IBM Telco column names (the export
-the demo offers as a template, frontend/data/khach_hang_mau.csv). An id column
+The file has one row per customer and the IBM Telco column names (the demo's
+sample file, frontend/data/khach_hang_mau.csv). An Excel file (.xlsx) is
+recognised by its zip header and read from its first sheet. An id column
 (customerID, customer_id, id, ...) is optional; other extra columns, such as
 Churn or TotalCharges, are reported and ignored. Every row is validated with
 the same schema as /predict: invalid rows are listed with the reason and
-skipped, valid rows are scored in one call to the model.
+skipped, valid rows are scored in one call to the model. Each row also gets its
+best retention offer (api/offers.py), scored in one more call.
 
 The file is processed in memory and not stored.
 """
@@ -16,12 +18,14 @@ import io
 import pandas as pd
 from pydantic import ValidationError
 
+from api.offers import best_offer, evaluate_offers
 from api.predict import assign_tier, get_policy, predict_many
 from api.schemas import CustomerInput
 
 MAX_BYTES = 5 * 1024 * 1024
 MAX_ROWS = 20_000
 MAX_REPORTED_ERRORS = 100
+XLSX_MAGIC = b"PK\x03\x04"  # an .xlsx file is a zip archive
 ID_COLUMNS = ("customerID", "customer_id", "CustomerID", "customerId", "id", "ID")
 INPUT_COLUMNS = list(CustomerInput.model_fields)
 REQUIRED_COLUMNS = [name for name, field in CustomerInput.model_fields.items() if field.is_required()]
@@ -32,20 +36,27 @@ class BatchFormatError(ValueError):
 
 
 def read_csv(raw: bytes) -> pd.DataFrame:
-    """CSV bytes -> frame of strings (column names and values stripped)."""
+    """CSV or Excel (.xlsx, first sheet) bytes -> frame of strings (names and values stripped)."""
     if not raw.strip():
         raise BatchFormatError("File rỗng.")
     if len(raw) > MAX_BYTES:
         raise BatchFormatError(f"File lớn hơn {MAX_BYTES // (1024 * 1024)} MB.")
-    try:
-        text = raw.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        raise BatchFormatError("File không ở mã UTF-8. Hãy lưu lại file CSV với mã UTF-8.") from None
-    try:
-        frame = pd.read_csv(io.StringIO(text), dtype=str, keep_default_na=False,
-                            skipinitialspace=True, sep=None, engine="python")
-    except (pd.errors.ParserError, pd.errors.EmptyDataError, ValueError) as exc:
-        raise BatchFormatError(f"Không đọc được file CSV: {exc}") from None
+    if raw.startswith(XLSX_MAGIC):
+        try:
+            frame = pd.read_excel(io.BytesIO(raw), dtype=str, keep_default_na=False, engine="openpyxl")
+        except Exception as exc:  # noqa: BLE001 (openpyxl raises many kinds on a broken file)
+            raise BatchFormatError(f"Không đọc được file Excel: {exc}") from None
+        frame = frame[~(frame == "").all(axis=1)]  # rows Excel keeps after their content is deleted
+    else:
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            raise BatchFormatError("File không ở mã UTF-8. Hãy lưu lại file CSV với mã UTF-8.") from None
+        try:
+            frame = pd.read_csv(io.StringIO(text), dtype=str, keep_default_na=False,
+                                skipinitialspace=True, sep=None, engine="python")
+        except (pd.errors.ParserError, pd.errors.EmptyDataError, ValueError) as exc:
+            raise BatchFormatError(f"Không đọc được file CSV: {exc}") from None
     frame.columns = [str(c).strip() for c in frame.columns]
     if len(frame) > MAX_ROWS:
         raise BatchFormatError(f"File có {len(frame):,} khách, vượt giới hạn {MAX_ROWS:,} khách mỗi lần.")
@@ -79,8 +90,8 @@ def score_csv(raw: bytes) -> dict:
     ignored = [c for c in frame.columns if c not in INPUT_COLUMNS and c != id_column]
 
     customers, kept, errors = [], [], []
-    for position, record in enumerate(frame.to_dict(orient="records")):
-        line = position + 2  # header is line 1
+    for index, record in zip(frame.index, frame.to_dict(orient="records")):
+        line = int(index) + 2  # header is line 1
         customer_id = record.get(id_column) if id_column else None
         data = {c: record[c] for c in INPUT_COLUMNS if c in record}
         if data.get("TotalCharges", "") == "":  # blank for new customers in the IBM data
@@ -96,14 +107,17 @@ def score_csv(raw: bytes) -> dict:
     policy = get_policy()
     rows = []
     if customers:
-        probabilities = predict_many(c.model_dump() for c in customers)
-        for (line, customer_id), customer, p in zip(kept, customers, probabilities):
+        dumped = [c.model_dump() for c in customers]
+        probabilities = predict_many(dumped)
+        offers = evaluate_offers(dumped, probabilities)
+        for (line, customer_id), customer, p, own in zip(kept, customers, probabilities, offers):
             p = float(p)
             rows.append({
                 "row": line,
                 "customer_id": customer_id,
                 "churn_probability": round(p, 6),
                 "tier": assign_tier(p, policy["high_cutoff"], policy["medium_cutoff"]),
+                "offer": best_offer(own),
                 "customer": customer,
             })
 

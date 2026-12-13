@@ -12,6 +12,9 @@ joblib==1.5.3
 shap==0.52.0
 matplotlib==3.10.8
 
+# Excel uploads of /batch (pandas.read_excel)
+openpyxl==3.1.5
+
 fastapi==0.141.1
 uvicorn[standard]==0.37.0
 pydantic==2.13.4

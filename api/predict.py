@@ -101,8 +101,8 @@ def _decimal(value):
 def tier_reason(tier, policy):
     """One line that explains the tier under the policy, shown by the demo.
 
-    The cutoffs get 2 decimals, the precision the frontend shows the
-    probability with (PCT_DIGITS in frontend/app.js), so a shown probability
+    The cutoffs get 2 decimals, as on the model screen of the frontend
+    (PCT_DIGITS in frontend/app.js), so a probability shown with 2 decimals
     can look equal to a cutoff it is below only within 0.01 percentage points.
     """
     high, medium = _pct(policy["high_cutoff"], 2), _pct(policy["medium_cutoff"], 2)
@@ -292,15 +292,18 @@ def predict_churn(customer_dict: dict, explain: bool = True) -> dict:
     customer_dict : dict
         Customer features (from Pydantic model)
     explain : bool
-        Add the customer's SHAP contributions (about 0.2 s). The demo turns it
-        off for its what-if scenarios, which only need the probability.
+        Add the customer's SHAP contributions (about 0.2 s) and the retention
+        offers. Turn it off when only the probability is needed.
 
     Returns
     -------
     dict
         churn_probability, tier, tier_label, action, contact, tier_reason,
-        top_factors, explanation, recommendation and the policy that was applied
+        top_factors, explanation, offers (api/offers.py), recommendation and
+        the policy that was applied
     """
+    from api.offers import evaluate_offers  # api.offers imports this module
+
     if _pipeline is None:
         raise RuntimeError("Model not loaded. Call load_model() first.")
 
@@ -322,6 +325,7 @@ def predict_churn(customer_dict: dict, explain: bool = True) -> dict:
         **decision,
         "top_factors": _get_top_factors(df),
         "explanation": _explain(df) if explain else [],
+        "offers": evaluate_offers([customer_dict], [proba])[0] if explain else [],
         "recommendation": _generate_recommendation(decision["tier"], customer_dict),
         "policy": policy,
     }

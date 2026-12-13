@@ -9,6 +9,7 @@ Pydantic schemas for API request/response.
 - tier_reason         one line that explains the tier under the policy
 - top_factors         features the model relies on most (global importance), with the customer's values
 - explanation         this customer's SHAP contributions (empty with ?explain=false)
+- offers              retention offers that apply, with the predicted probability (api/offers.py)
 - recommendation      next step that matches the tier
 - policy              the policy that was applied (same as /health)
 
@@ -102,6 +103,18 @@ class Contribution(BaseModel):
                                        description="Raw columns the feature is computed from")
 
 
+class Offer(BaseModel):
+    """A retention offer and the probability the model predicts if the customer accepted it.
+
+    The model was not trained on offers: ``change`` is the association it
+    learned from the profiles, not a measured effect of the offer.
+    """
+    code: str
+    label: str
+    churn_probability: float = Field(..., ge=0, le=1)
+    change: float = Field(..., description="Predicted probability minus the customer's own")
+
+
 class TierInfo(BaseModel):
     """Label and action shown for one risk tier."""
     label: str
@@ -135,6 +148,11 @@ class PredictionOutput(BaseModel):
     explanation: list[Contribution] = Field(
         default_factory=list, description="This customer's largest SHAP contributions (empty with ?explain=false)",
     )
+    offers: list[Offer] = Field(
+        default_factory=list,
+        description="Retention offers that apply to the customer, lowest predicted probability first "
+                    "(empty with ?explain=false)",
+    )
     recommendation: str = Field(..., description="Next step that matches the tier")
     policy: PolicyInfo
 
@@ -153,6 +171,9 @@ class BatchRow(BaseModel):
     customer_id: str
     churn_probability: float = Field(..., ge=0, le=1)
     tier: Literal["high", "medium", "low"]
+    offer: Optional[Offer] = Field(
+        None, description="Offer with the lowest predicted probability, if it lowers it by at least 1 point",
+    )
     customer: CustomerInput
 
 

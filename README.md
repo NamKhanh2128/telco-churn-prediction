@@ -131,17 +131,21 @@ uvicorn api.main:app --port 8000
 ```
 
 - <http://localhost:8000>: the web app, in three screens.
-  - *Chiến dịch giữ chân*: upload a customer CSV (or use the 1,057 test customers in
-    `frontend/data/khach_hang_mau.csv`, made by `python -m src.make_demo_batch`), choose the contact
-    budget and cost scenario, see the expected net benefit, and export the call list.
-  - *Phân tích khách hàng*: one customer's probability, tier, SHAP factors and retention scenarios.
-    `?sample=high` or `?sample=low` fills in a sample customer (`api/samples.py`) and predicts at once.
-  - *Mô hình*: the model card (`models/model_card.json`, numbers from `reports/results_snapshot.md`).
+  - *Danh sách cần gọi*: upload a customer file, Excel (.xlsx) or CSV (or use the 1,057 test customers
+    in `frontend/data/khach_hang_mau.csv`, made by `python -m src.make_demo_batch`). The call list ranks
+    the customers by churn probability and shows the signs and the best retention offer of each; the
+    side panel sets how many to call and the cost assumptions, with the expected net benefit. A click
+    on a customer opens the model's reasons and every offer; *Xuất Excel* downloads the call list.
+  - *Kiểm tra một khách*: one customer from a form: probability, tier, reasons and offers.
+    `?sample=high` or `?sample=low` fills in a sample customer (`api/samples.py`) and checks it at once.
+  - *Về mô hình*: what the model does in business terms, with the technical card
+    (`models/model_card.json`, numbers from `reports/results_snapshot.md`) folded away.
 - <http://localhost:8000/docs>: interactive API documentation.
 - Endpoints: `GET /health` (model status and the policy in use), `GET /samples`, `POST /predict`
-  (calibrated churn probability, tier, action, `contact` flag, SHAP explanation, recommendation;
-  `?explain=false` skips SHAP), `POST /batch` (a `text/csv` body of up to 20,000 customers: scores the
-  valid rows and reports the invalid ones by line), `GET /model-info` (the model card).
+  (calibrated churn probability, tier, action, `contact` flag, SHAP explanation, retention offers
+  (`api/offers.py`), recommendation; `?explain=false` skips SHAP and offers), `POST /batch` (a CSV or
+  Excel file of up to 20,000 customers as the body: scores the valid rows with their best offer and
+  reports the invalid ones by line), `GET /model-info` (the model card).
 
 With Docker:
 
@@ -238,8 +242,8 @@ telco-churn-prediction/
 │   ├── policy_analysis.py        # cost and top-k contact policies, seeds, fairness
 │   ├── reproduce.py              # one command for every reported artifact
 │   └── export_results.py         # results/ -> reports/results_snapshot.md
-├── api/                          # FastAPI: main.py, predict.py, schemas.py, samples.py
-├── frontend/                     # web form served at /
+├── api/                          # FastAPI: main.py, predict.py, batch.py, offers.py, schemas.py, samples.py
+├── frontend/                     # web app served at / (index.html, app.js, xlsx.js, style.css)
 ├── models/                       # policy.json, metadata.json, config.json, tuned_params.json (+ rf_best.joblib, not in git)
 ├── notebooks/                    # 01a–01c EDA (IBM, Iranian, Orange), 02 RF analysis, 03 model comparison, 04 threshold and business
 ├── reports/results_snapshot.md   # every reported number (tracked)
