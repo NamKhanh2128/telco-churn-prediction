@@ -131,15 +131,16 @@ uvicorn api.main:app --port 8000
 ```
 
 - <http://localhost:8000>: the web app, in three screens.
-  - *Danh sách cần gọi*: upload a customer file, Excel (.xlsx) or CSV (or use the 1,057 test customers
-    in `frontend/data/khach_hang_mau.csv`, made by `python -m src.make_demo_batch`). A dot field draws
-    every customer, ranked by churn probability and colored by tier; the call plan beside it sets how
-    many to call (the first N dots light up) and the cost assumptions, with the expected net benefit.
-    The call list shows the signs and the best retention offer of each customer. A click on a customer
-    (in the list or on a dot) opens the model's reasons, every offer and a call script, and records
-    the call outcome (keys 1–4; ↑/↓ move to the next customer). Outcomes are kept in the browser
-    (`localStorage`, per file) and counted in the side bar; *Xuất Excel* downloads the call list with them.
-  - *Kiểm tra một khách*: one customer; every change re-scores at once (probability and tier while a
+  - *Danh sách gọi*: upload a customer file, Excel (.xlsx) or CSV (or use the 1,057 test customers
+    in `frontend/data/khach_hang_mau.csv`, made by `python -m src.make_demo_batch`). The title states
+    the finding for the chosen call capacity (how many of the expected churners it reaches); the plan
+    panel sets how many to call, with the hit rate and the expected net benefit under the cost
+    assumptions of the report (editable). Below, the call list and the selected customer sit side by
+    side, like an inbox: the offer to propose, points for the call, the model's reasons, and the call
+    outcome with a note (keys 1–4, ↑/↓ to move; undo after each). Outcomes, notes and the chosen
+    capacity are kept in the browser (`localStorage`, per file); *Xuất Excel* downloads the call list
+    with them.
+  - *Thử một khách*: one customer; every change re-scores at once (probability and tier while a
     slider moves, then reasons and offers). `?sample=high` or `?sample=low` fills in a sample customer
     (`api/samples.py`) and checks it at once.
   - *Về mô hình*: what the model does in business terms, with the technical card
