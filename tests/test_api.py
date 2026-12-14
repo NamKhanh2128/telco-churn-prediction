@@ -1,4 +1,4 @@
-"""API contract tests: what the frontend and a demo user can observe over HTTP.
+﻿"""API contract tests: what the frontend and a demo user can observe over HTTP.
 
 The first group tests the contact policy (D4: top-k, k = 20%, three risk
 levels) and needs no model. Tests that call /predict skip themselves when
@@ -262,3 +262,224 @@ def test_policy_cutoffs_match_the_deployed_model(client):
     p_val = predict_module._pipeline.predict_proba(X_val)[:, 1]
     assert np.quantile(p_val, 1 - D4["k"]) == pytest.approx(HIGH_CUTOFF, abs=1e-9)
     assert np.quantile(p_val, 1 - 2 * D4["k"]) == pytest.approx(MEDIUM_CUTOFF, abs=1e-9)
+
+
+# ─── Input checks, model card and CSV batches ───────────
+
+import api.batch as batch_module  # noqa: E402
+from api.batch import INPUT_COLUMNS  # noqa: E402
+
+DEMO_CSV = predict_module.PROJECT_ROOT / "frontend" / "data" / "khach_hang_mau.csv"
+NO_INTERNET = {"OnlineSecurity", "OnlineBackup", "DeviceProtection", "TechSupport",
+               "StreamingTV", "StreamingMovies"}
+
+
+def _csv(*customers, extra_header=None):
+    """CSV text with customerID plus the API columns, one line per customer dict."""
+    header = ["customerID", *INPUT_COLUMNS] + (extra_header or [])
+    lines = [",".join(header)]
+    for i, customer in enumerate(customers):
+        values = [f"C{i}"] + ["" if customer.get(c) is None else str(customer.get(c)) for c in INPUT_COLUMNS]
+        lines.append(",".join(values + ["x"] * len(extra_header or [])))
+    return "\n".join(lines) + "\n"
+
+
+@pytest.mark.parametrize("change", [
+    {"Contract": "Weekly"},
+    {"gender": "male"},
+    {"SeniorCitizen": 2},
+    {"tenure": -1},
+    {"MonthlyCharges": -5},
+])
+def test_value_outside_the_allowed_set_is_422(client, change):
+    assert client.post("/predict", json={**HIGH_RISK, **change}).status_code == 422
+
+
+@pytest.mark.parametrize("change", [
+    {"InternetService": "No"},                         # add-ons still say Yes/No
+    {"OnlineSecurity": "No internet service"},         # but the customer has fibre
+    {"PhoneService": "No"},                            # MultipleLines still says No
+    {"MultipleLines": "No phone service"},             # but the customer has a phone line
+])
+def test_services_that_contradict_each_other_are_422(client, change):
+    r = client.post("/predict", json={**HIGH_RISK, **change})
+    assert r.status_code == 422
+    assert "khi và chỉ khi" in r.text
+
+
+def test_model_card_matches_the_policy(client):
+    r = client.get("/model-info")
+    assert r.status_code == 200
+    card = r.json()
+    assert card["release"] == "v1.0-results"
+    assert card["policy"]["k"] == D4["k"]
+    deployed = [row for row in card["top_k_policy"]["rows"] if row["k"] == D4["k"]]
+    assert len(deployed) == 1
+    policy_file = json.loads(POLICY_PATH.read_text(encoding="utf-8"))
+    scenario = {row["id"]: row for row in card["cost_scenarios"]["rows"]}[policy_file["scenario"]]
+    assert (scenario["offer_cost"], scenario["miss_cost"]) == (policy_file["offer_cost"], policy_file["miss_cost"])
+    assert card["data"]["train"] + card["data"]["validation"] + card["data"]["test"] == card["data"]["customers"]
+
+
+def test_demo_file_has_every_api_column():
+    frame = batch_module.read_csv(DEMO_CSV.read_bytes())
+    assert len(frame) == 1057  # the test split of seed 42
+    assert set(INPUT_COLUMNS) <= set(frame.columns)
+    assert "Churn" not in frame.columns  # the label must not be in the file a user scores
+    assert frame["customerID"].is_unique
+
+
+@pytest.mark.parametrize("raw, message", [
+    (b"", "rỗng"),
+    (b"customerID,tenure\nA,1\n", "Thiếu cột"),
+    ("customerID,tenure\nA,1\n".encode("utf-16"), "UTF-8"),
+    (b"PK\x03\x04 not really a zip", "file Excel"),
+])
+def test_file_that_cannot_be_scored_is_rejected(raw, message):
+    with pytest.raises(batch_module.BatchFormatError, match=message):
+        batch_module.read_csv(raw)
+
+
+@needs_model
+def test_batch_without_columns_is_422(client):
+    r = client.post("/batch", content=b"customerID,tenure\nA,1\n", headers={"Content-Type": "text/csv"})
+    assert r.status_code == 422
+    assert "Thiếu cột" in r.json()["detail"]
+
+
+@needs_model
+def test_prediction_comes_with_an_explanation(client):
+    body = _predict(client, HIGH_RISK)
+    explanation = body["explanation"]
+    assert 0 < len(explanation) <= predict_module.EXPLAIN_TOP_N
+    for item in explanation:
+        assert item["direction"] == ("increases_churn" if item["contribution"] > 0 else "decreases_churn")
+    impacts = [abs(item["contribution"]) for item in explanation]
+    assert impacts == sorted(impacts, reverse=True)
+
+
+@needs_model
+def test_explanation_can_be_skipped(client):
+    r = client.post("/predict?explain=false", json=HIGH_RISK)
+    assert r.status_code == 200
+    assert r.json()["explanation"] == []
+    with_explanation = client.post("/predict", json=HIGH_RISK).json()
+    assert r.json()["churn_probability"] == with_explanation["churn_probability"]
+
+
+@needs_model
+def test_batch_scores_the_demo_file_like_predict(client):
+    r = client.post("/batch", content=DEMO_CSV.read_bytes(), headers={"Content-Type": "text/csv"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert (body["n_rows"], body["n_scored"], body["n_errors"]) == (1057, 1057, 0)
+    assert body["id_column"] == "customerID" and body["ignored_columns"] == []
+    for row in body["rows"]:
+        assert row["tier"] == tier(row["churn_probability"])
+    first = body["rows"][0]
+    single = client.post("/predict?explain=false", json=first["customer"]).json()
+    assert single["churn_probability"] == pytest.approx(first["churn_probability"], abs=1e-6)
+    # The policy puts about k of the customers in the high tier.
+    share_high = sum(row["tier"] == "high" for row in body["rows"]) / body["n_scored"]
+    assert share_high == pytest.approx(D4["k"], abs=0.03)
+
+
+@needs_model
+def test_batch_reports_bad_rows_and_scores_the_rest(client):
+    no_internet_but_addon = {**HIGH_RISK, "InternetService": "No"}  # add-ons still say Yes/No
+    text = _csv(HIGH_RISK, {**HIGH_RISK, "tenure": "abc"}, no_internet_but_addon, LOW_RISK,
+                extra_header=["Ghi chú"])
+    r = client.post("/batch", content=text.encode("utf-8"), headers={"Content-Type": "text/csv"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert (body["n_rows"], body["n_scored"], body["n_errors"]) == (4, 2, 2)
+    assert [e["row"] for e in body["errors"]] == [3, 4]  # line numbers count the header
+    assert "tenure" in body["errors"][0]["message"]
+    assert body["ignored_columns"] == ["Ghi chú"]
+    assert [row["customer_id"] for row in body["rows"]] == ["C0", "C3"]
+
+
+@needs_model
+def test_batch_reads_semicolons_and_blank_total_charges(client):
+    customer = {**HIGH_RISK, "TotalCharges": None}
+    text = _csv(customer).replace(",", ";")
+    r = client.post("/batch", content=text.encode("utf-8-sig"), headers={"Content-Type": "text/csv"})
+    assert r.status_code == 200, r.text
+    assert r.json()["n_scored"] == 1
+
+
+# ─── Retention offers and Excel files ───────────────────
+
+import io  # noqa: E402
+
+import pandas as pd  # noqa: E402
+
+from api.offers import MIN_DROP, OFFERS  # noqa: E402
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+@needs_model
+def test_prediction_lists_every_offer_that_applies(client):
+    body = _predict(client, HIGH_RISK)
+    # Month-to-month, fibre without tech support or online security, electronic check: all apply.
+    assert sorted(o["code"] for o in body["offers"]) == sorted(o["code"] for o in OFFERS)
+    probabilities = [o["churn_probability"] for o in body["offers"]]
+    assert probabilities == sorted(probabilities)
+    for offer in body["offers"]:
+        assert offer["change"] == pytest.approx(offer["churn_probability"] - body["churn_probability"], abs=2e-6)
+
+
+@needs_model
+def test_an_offer_is_the_prediction_of_the_changed_profile(client):
+    offers = {o["code"]: o for o in _predict(client, HIGH_RISK)["offers"]}
+    for offer in OFFERS:
+        changed = client.post("/predict?explain=false", json={**HIGH_RISK, **offer["change"]}).json()
+        assert offers[offer["code"]]["churn_probability"] == pytest.approx(changed["churn_probability"], abs=1e-6)
+
+
+@needs_model
+def test_customer_with_everything_in_place_gets_no_offer(client):
+    settled = {**LOW_RISK, "PaymentMethod": "Credit card (automatic)"}  # two-year, no internet
+    assert _predict(client, settled)["offers"] == []
+    assert client.post("/predict?explain=false", json=HIGH_RISK).json()["offers"] == []
+
+
+@needs_model
+def test_batch_rows_carry_the_best_offer_of_predict(client):
+    body = client.post("/batch", content=DEMO_CSV.read_bytes(), headers={"Content-Type": "text/csv"}).json()
+    for row in body["rows"]:
+        if row["offer"]:
+            assert row["offer"]["change"] <= -MIN_DROP
+            assert row["offer"]["churn_probability"] < row["churn_probability"]
+    for row in body["rows"][:15]:
+        offers = client.post("/predict", json=row["customer"]).json()["offers"]
+        expected = offers[0] if offers and offers[0]["change"] <= -MIN_DROP else None
+        if expected is None:
+            assert row["offer"] is None
+        else:
+            assert row["offer"]["code"] == expected["code"]
+            assert row["offer"]["churn_probability"] == pytest.approx(expected["churn_probability"], abs=1e-6)
+
+
+@needs_model
+def test_batch_reads_an_excel_file_like_the_csv(client):
+    frame = pd.read_csv(DEMO_CSV).head(40)  # numbers as numbers, blank TotalCharges as NaN
+    frame.loc[3, "TotalCharges"] = None
+    excel = io.BytesIO()
+    frame.to_excel(excel, index=False)
+    from_excel = client.post("/batch", content=excel.getvalue(), headers={"Content-Type": XLSX})
+    assert from_excel.status_code == 200, from_excel.text
+    body = from_excel.json()
+    assert (body["n_rows"], body["n_scored"], body["n_errors"]) == (40, 40, 0)
+    from_csv = client.post("/batch", content=frame.to_csv(index=False).encode(), headers={"Content-Type": "text/csv"}).json()
+    assert [r["customer_id"] for r in body["rows"]] == [r["customer_id"] for r in from_csv["rows"]]
+    assert [r["churn_probability"] for r in body["rows"]] == [r["churn_probability"] for r in from_csv["rows"]]
+
+
+def test_excel_rows_left_empty_are_skipped():
+    frame = pd.read_csv(DEMO_CSV, dtype=str, keep_default_na=False).head(3)
+    frame = pd.concat([frame, pd.DataFrame([[""] * frame.shape[1]], columns=frame.columns)], ignore_index=True)
+    excel = io.BytesIO()
+    frame.to_excel(excel, index=False)
+    assert len(batch_module.read_csv(excel.getvalue())) == 3

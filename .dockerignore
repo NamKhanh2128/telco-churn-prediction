@@ -1,0 +1,18 @@
+# The image needs src/, api/, frontend/ and models/ only (see Dockerfile)
+.git
+.github
+.pytest_cache
+**/__pycache__
+**/*.pyc
+.env
+.venv
+data
+docs
+figures
+notebooks
+plans
+reports
+results
+tests
+deploy
+models/dataset_runs
