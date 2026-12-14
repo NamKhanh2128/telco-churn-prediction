@@ -1,0 +1,62 @@
+{
+  "name": "Random Forest hiệu chỉnh xác suất bằng Platt (sigmoid)",
+  "release": "v1.0-results",
+  "source": "reports/results_snapshot.md of the v1.0-results run (commit 90dd7dc); copy new numbers from there after retraining",
+  "data": {
+    "name": "IBM Telco Customer Churn",
+    "customers": 7043,
+    "churn_rate": 0.2654,
+    "input_columns": 18,
+    "split": "70/15/15 train/validation/test, stratified, seed 42",
+    "train": 4929,
+    "validation": 1057,
+    "test": 1057
+  },
+  "test_metrics": {
+    "note": "Deployed model on the test split of seed 42 (n = 1,057); threshold-free metrics, Accuracy/Precision/Recall at 0.5",
+    "roc_auc": 0.8514,
+    "average_precision": 0.665,
+    "brier": 0.1345,
+    "ece": 0.0292,
+    "ece_before_calibration": 0.1214,
+    "brier_before_calibration": 0.1521,
+    "accuracy": 0.7975,
+    "precision": 0.6331,
+    "recall": 0.5607,
+    "baseline_average_precision": 0.2649
+  },
+  "ten_splits": {
+    "note": "Uncalibrated RF and the other models over 10 seeds (mean ± std of test AP); calibration does not change AP",
+    "average_precision": {
+      "RandomForest": [0.6656, 0.0197],
+      "LogReg": [0.6682, 0.0145],
+      "SVM_Linear": [0.6666, 0.0157],
+      "SVM_RBF": [0.6601, 0.0192],
+      "KNN": [0.6356, 0.023],
+      "DecisionTree": [0.6135, 0.022]
+    }
+  },
+  "top_k_policy": {
+    "note": "Cutoffs chosen on validation, numbers on test (seed 42); k = 0.2 is the deployed policy",
+    "rows": [
+      {"k": 0.05, "contact_rate": 0.0445, "precision": 0.8298, "recall": 0.1393, "lift": 3.1324},
+      {"k": 0.1, "contact_rate": 0.0965, "precision": 0.7843, "recall": 0.2857, "lift": 2.9608},
+      {"k": 0.2, "contact_rate": 0.211, "precision": 0.6502, "recall": 0.5179, "lift": 2.4546},
+      {"k": 0.3, "contact_rate": 0.3188, "precision": 0.5668, "recall": 0.6821, "lift": 2.1395}
+    ]
+  },
+  "cost_scenarios": {
+    "note": "Assumptions of the report (Bảng 4.3): offer_cost c per contacted customer, miss_cost m = retention rate x customer lifetime value per churner reached",
+    "rows": [
+      {"id": "conservative", "label": "Thận trọng", "offer_cost": 50, "miss_cost": 179.21},
+      {"id": "moderate", "label": "Trung bình", "offer_cost": 30, "miss_cost": 268.82},
+      {"id": "optimistic", "label": "Lạc quan", "offer_cost": 20, "miss_cost": 896.06}
+    ]
+  },
+  "limitations": [
+    "IBM Telco là dữ liệu mẫu hư cấu và không có mốc thời gian: hiệu năng trên dữ liệu thật của một nhà mạng cần được kiểm tra lại.",
+    "Chi phí ưu đãi, tỉ lệ giữ chân và giá trị vòng đời khách là giả định của kịch bản, không phải số đo thực tế.",
+    "Giải thích SHAP và kịch bản giữ chân phản ánh mối liên hệ mô hình học được, không phải tác động nhân quả của ưu đãi.",
+    "Mô hình vẫn dùng giới tính và tuổi cao làm đầu vào; mới kiểm tra công bằng trên một lần chia dữ liệu."
+  ]
+}

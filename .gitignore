@@ -40,5 +40,3 @@ figures/*.jpg
 # Số liệu chính thức được export sang reports/results_snapshot.md (có track).
 results/
 
-# Docker
-.dockerignore

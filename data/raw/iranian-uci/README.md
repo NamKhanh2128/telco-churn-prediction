@@ -12,13 +12,18 @@
 - **Rows / Features:** 3,150 rows × 13 predictive features + 1 binary target (`Churn`, 15.71% churn rate)
 - **SHA-256:** `90d5fb6bd1630cd4de4b4d28fcf8b4cb92a8f6ab7484605b0799d47386f7dbe1`
 
-## Introductory Paper (Citation)
+## Related Paper
 
-- **Authors:** Ruholla Jafari-Marandi, Joshua Denton, Adnan Idris, Brian K. Smith, Abbas Keramati
-- **Year:** 2020
-- **Title:** *Optimum Profit-Driven Churn Decision Making: Innovative Artificial Neural Networks in Telecom Industry*
-- **Journal:** *Neural Computing and Applications*, Vol. 32, pp. 14929–14962
-- **DOI:** `10.1007/s00521-020-04850-6` (https://doi.org/10.1007/s00521-020-04850-6)
+UCI lists no creators and no introductory paper for this dataset (checked 2026-12-05). The closest
+published description is:
+
+- A. Keramati, R. Jafari-Marandi, M. Aliannejadi, I. Ahmadian, M. Mozaffari, and U. Abbasi, "Improved churn
+  prediction in telecommunication industry using data mining techniques," *Applied Soft Computing*, vol. 24,
+  pp. 994–1012, 2014, doi: `10.1016/j.asoc.2014.08.041`.
+
+It describes 3,150 customers of an Iranian mobile operator sampled over 12 months, 495 of whom churned, with
+most attribute names matching the UCI file (but no `Age` or `Customer Value`). It is probably the same source,
+but UCI does not confirm it (report, section 3.1).
 
 ## Notes
 

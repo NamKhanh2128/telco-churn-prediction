@@ -17,7 +17,14 @@ from src.config import DATASET_PATH, NUMERIC_FEATURES, TARGET_COL
 from src.preprocessing import build_preprocessor, build_model_pipeline
 from src.evaluate import compute_metrics
 from src.optimize_threshold import find_cost_optimal_threshold
-from src.compare_datasets import load_dataset
+from src.compare_datasets import DATASET_PROFILES, load_dataset
+
+
+def _load_or_skip(name):
+    """Load a real dataset; skip when its raw CSV is not downloaded (e.g. on CI)."""
+    if not Path(DATASET_PROFILES[name]['path']).exists():
+        pytest.skip(f"{name} raw CSV not downloaded in data/raw/")
+    return load_dataset(name)
 
 
 class TestDataLoading:
@@ -201,7 +208,7 @@ def test_threshold_optimization_accepts_lists_and_action_cost_mode():
 
 
 def test_iranian_dataset_profile_loads_without_concatenation():
-    X, y, profile, audit = load_dataset('iranian')
+    X, y, profile, audit = _load_or_skip('iranian')
     assert profile['label'] == 'Iranian Churn'
     assert X.shape == (3150, 13)
     assert set(y.unique()).issubset({0, 1})
@@ -209,8 +216,8 @@ def test_iranian_dataset_profile_loads_without_concatenation():
 
 
 def test_ibm_and_iranian_profiles_are_independent():
-    ibm_X, _, _, _ = load_dataset('ibm')
-    iranian_X, _, _, _ = load_dataset('iranian')
+    ibm_X, _, _, _ = _load_or_skip('ibm')
+    iranian_X, _, _, _ = _load_or_skip('iranian')
     assert 'TotalCharges' not in ibm_X.columns
     assert 'TotalCharges' not in iranian_X.columns
     assert set(ibm_X.columns) != set(iranian_X.columns)
@@ -247,7 +254,7 @@ def test_telco_feature_engineer_creates_expected_columns():
 
 
 def test_orange_dataset_profile_loads_correctly():
-    X, y, profile, audit = load_dataset('orange')
+    X, y, profile, audit = _load_or_skip('orange')
     assert profile['label'] == 'Orange Telecom'
     assert X.shape == (3333, 19)
     assert set(y.unique()).issubset({0, 1})
@@ -276,7 +283,7 @@ def test_calibrated_svm_produces_valid_probabilities_and_metrics():
 
 def test_iranian_group_aware_split_has_zero_leakage():
     from src.compare_datasets import _split_data
-    X, y, _, _ = load_dataset('iranian')
+    X, y, _, _ = _load_or_skip('iranian')
     X_train, X_val, X_test, y_train, y_val, y_test = _split_data(
         X, y, dataset_name='iranian', split_method='group_aware'
     )
@@ -292,7 +299,7 @@ def test_iranian_group_aware_split_has_zero_leakage():
 @pytest.mark.parametrize('dataset_name', ['ibm', 'orange', 'iranian'])
 def test_split_is_70_15_15(dataset_name):
     from src.compare_datasets import _split_data
-    X, y, _, _ = load_dataset(dataset_name)
+    X, y, _, _ = _load_or_skip(dataset_name)
     X_train, X_val, X_test, *_ = _split_data(X, y, dataset_name=dataset_name)
     n = len(X)
     assert len(X_train) + len(X_val) + len(X_test) == n

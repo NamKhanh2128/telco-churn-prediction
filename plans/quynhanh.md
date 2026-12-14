@@ -21,7 +21,7 @@
 
 ### Tuần 1 (24–29/11) — dữ liệu và EDA
 
-- [ ] **`src/download_data.py` + nguồn gốc dữ liệu** (PR **trước 29/11**, Nam Khánh review):
+- [x] **`src/download_data.py` + nguồn gốc dữ liệu** (PR **trước 29/11**, Nam Khánh review):
   - Tải Iranian từ UCI (file zip chính thức, lấy `Customer Churn.csv`) và Orange (mirror GitHub), đặt
     đúng đường dẫn trong `data/raw/`; kiểm tra SHA-256 khớp bảng trong `PLAN.md`; file đã có và đúng
     hash thì bỏ qua. Chạy bằng `python -m src.download_data`.
@@ -33,7 +33,9 @@
       *Introductory Paper* để trích dẫn.
     - Orange: hiện là bản mirror của mlcourse.ai → tìm nguồn gốc và license. Nếu không xác định
       được, ghi rõ là hạn chế.
-- [ ] **Notebook EDA** — một notebook cho mỗi dataset: `notebooks/01a_eda_ibm.ipynb`,
+  - ✅ Xong (27/11, commit `5f81e56`): `src/download_data.py`, `tests/test_download.py`; nguồn gốc,
+    giấy phép và SHA-256 trong `data/raw/**/README.md` (commit `1ede498`, cập nhật 05/12).
+- [x] **Notebook EDA** — một notebook cho mỗi dataset: `notebooks/01a_eda_ibm.ipynb`,
   `01b_eda_iranian.ipynb`, `01c_eda_orange.ipynb`. Làm Iranian và IBM trước vì D1 chọn giữa hai bộ
   này. Sau khi chốt D1: **làm đầy đủ cho dataset chính**; 2 dataset phụ làm gọn (tổng quan, mất cân
   bằng, 3–4 hình quan trọng nhất). Notebook đầy đủ gồm:
@@ -54,16 +56,20 @@
     - Iranian: `Customer Value` tương quan mạnh với các biến sử dụng.
   - Kết thúc bằng danh sách **"Phát hiện → Hệ quả cho mô hình"**, ví dụ: mất cân bằng → dùng
     F1/PR-AUC thay vì chỉ Accuracy; biến trùng thông tin → bỏ hoặc làm ablation.
-- [ ] Lưu hình vào `figures/eda/` (PNG, dpi 150, có tiêu đề, nhãn trục, chú thích tiếng Việt).
+  - ✅ Xong (27/11, commit `ded3a38`): `notebooks/01a_eda_ibm.ipynb`, `01b_eda_iranian.ipynb`,
+    `01c_eda_orange.ipynb`.
+- [x] Lưu hình vào `figures/eda/` (PNG, dpi 150, có tiêu đề, nhãn trục, chú thích tiếng Việt).
+  - ✅ Xong (27/11): 12 hình trong `figures/eda/`.
 - [ ] Gửi Hải Anh 5–7 gạch đầu dòng tóm tắt dữ liệu và audit Iranian để đưa vào trang tóm tắt
   cho giảng viên (**trước 27/11**).
 
 ### Tuần 2 (30/11–06/12) — data dictionary, tài liệu
 
-- [ ] **`docs/data_dictionary.md`** cho dataset chính (D1), kèm 2 dataset phụ nếu kịp: tên cột,
+- [x] **`docs/data_dictionary.md`** cho dataset chính (D1), kèm 2 dataset phụ nếu kịp: tên cột,
   kiểu, ý nghĩa, đơn vị, miền giá trị, ghi chú. **Đánh dấu cột có rủi ro rò rỉ thời gian**: với
   Iranian là `Complains`, `Status`, `Customer Value` — UCI nói đặc trưng tổng hợp từ tháng 1–9 và
   nhãn churn ở tháng 12, nhưng file không có timestamp từng dòng.
+  - ✅ Bản cuối (05/12): `docs/data_dictionary.md` cho cả ba bộ dữ liệu, là phụ lục A của báo cáo.
 - [ ] **Hỗ trợ P0 trong `mustdo.md`:** soạn email hỏi chủ dữ liệu Iranian về các dòng trùng và
   thời điểm có của `Complains`/`Status`/`Customer Value`. Hải Anh duyệt rồi gửi.
 - [ ] **Tổng quan tài liệu:** kiểm tra 5 tài liệu trong `README.md` và trong `telco_churn_pipeline.md`
@@ -76,14 +82,18 @@
 
 ### Tuần 3 (07–13/12) — viết
 
-- [ ] **Chương 2 – Tổng quan:** các hướng tiếp cận dự đoán churn (thống kê, cây/ensemble,
+- [x] **Chương 2 – Tổng quan:** các hướng tiếp cận dự đoán churn (thống kê, cây/ensemble,
   boosting, deep learning), các lỗi phương pháp thường gặp (rò rỉ dữ liệu do SMOTE/scale trước khi
   chia, biến dư thừa, không calibrate, dùng Accuracy với dữ liệu mất cân bằng), vị trí của đề tài.
-- [ ] **Chương 3 – Dữ liệu & EDA:** mô tả 3 dataset (bảng tổng quan), cách lấy và kiểm tra dữ liệu
+  - ✅ Bản cuối (05/12): `docs/report/02-tong-quan.md`.
+- [x] **Chương 3 – Dữ liệu & EDA:** mô tả 3 dataset (bảng tổng quan), cách lấy và kiểm tra dữ liệu
   (`src/download_data.py`, SHA-256), lý do chọn dataset chính, kết quả EDA (6–10 hình chọn lọc), audit
   trùng lặp Iranian và lý do dùng group-aware split.
+  - ✅ Bản cuối (05/12): `docs/report/03-du-lieu-eda.md`.
 - [ ] Gửi Nhật Linh các hạn chế về dữ liệu cho mục 7.2: dữ liệu công khai cũ, thiên lệch mẫu,
   không có timestamp.
+  - Mục 7.2.1 (Dữ liệu) đã có trong bản cuối 05/12 của `docs/report/07-2-han-che.md`; còn đọc lại và
+    bổ sung nếu thiếu.
 - [ ] Làm 2–3 slide phần dữ liệu & EDA theo khung của Hải Anh.
 
 ### Tuần 4 (14–20/12)
