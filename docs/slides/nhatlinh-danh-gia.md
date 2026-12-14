@@ -57,17 +57,17 @@ nên AP không đổi. Bước này cần thiết vì slide sau chọn ngưỡng
 
 **Bảng** (từ `results/policy/cost_sensitivity.csv` và `topk.csv`, tập test, seed 42; §10)
 
-| Kịch bản | Tỉ lệ m/c | Ngưỡng | Tỉ lệ liên hệ | Precision | Recall | Khoản tiết kiệm |
+| Kịch bản | Tỉ lệ m/c | Ngưỡng / Mốc cắt | Tỉ lệ liên hệ | Precision | Recall | Khoản tiết kiệm |
 |---|---:|---:|---:|---:|---:|---:|
 | Thận trọng | ≈ 3,6 | 0,242 | 0,413 | 0,526 | 0,821 | $19.369 |
 | Trung bình | ≈ 9,0 | 0,103 | 0,576 | 0,425 | 0,925 | $51.354 |
 | Lạc quan | ≈ 45 | 0,034 | 0,950 | 0,279 | 1,000 | $230.817 |
-| Top-k, k = 20% (Trung bình) | | | 0,211 | 0,650 | 0,518 | $32.289 |
+| Top-k, k = 20% (Trung bình) | — | 0,535 (mốc cắt) | 0,211 | 0,650 | 0,518 | $32.289 |
 
-**Hình:** `figures/policy/cost_by_threshold_ibm.png`
+**Hình / Bảng:** `figures/policy/cost_by_threshold_ibm.png`, `figures/policy/topk_ibm.png` (Bảng 5.9, 5.10)
 
 **Ghi chú thuyết trình:** Với chi phí giữ chỗ trong snapshot hiện tại, ngưỡng tối ưu là 0,054: liên hệ
-khoảng 74% khách, recall 0,986 nhưng precision chỉ 0,352 (§1). Nhóm thay chi phí đó bằng mô hình chi phí
+khoảng 74% khách, recall 0,986 nhưng precision chỉ 0,352 (§1, §2). Nhóm thay chi phí đó bằng mô hình chi phí
 gắn với kinh doanh: mỗi khách được liên hệ tốn chi phí ưu đãi, mỗi khách sắp rời bị bỏ sót tốn tỉ lệ giữ
 chân × giá trị còn lại của khách. Vì không có số liệu thật, nhóm báo cáo ba kịch bản. Kịch bản Trung bình
 (c = $30; r = 0,3; 12 tháng) cho ngưỡng 0,103: liên hệ 57,6% khách, recall 0,925, precision 0,425, tiết
@@ -83,11 +83,10 @@ Trung bình là 0,097 ± 0,022 và khoản tiết kiệm $50.467 ± $893 (§10).
 - Không có dữ liệu can thiệp: biết ai sắp rời, chưa biết ai ở lại nhờ ưu đãi
 - Chi phí và tỉ lệ giữ chân là giả định → báo cáo 3 kịch bản, không một con số
 - SHAP là tương quan, không phải nhân quả
-- Dữ liệu công khai, cũ, không có mốc thời gian _(Quỳnh Anh bổ sung phần dữ liệu)_
+- Dữ liệu công khai, cũ, không có mốc thời gian (IBM hư cấu, Orange trùng `mlc_churn`, Iranian có dòng trùng và rủi ro thời gian ở `Complains`/`Status`)
 
 **Ghi chú thuyết trình:** Hạn chế lớn nhất là mô hình dự đoán ai sắp rời, nhưng câu hỏi kinh doanh là ai
 sẽ ở lại nếu được liên hệ. Trả lời câu đó cần A/B test: chia ngẫu nhiên khách rủi ro cao thành nhóm được
 liên hệ và nhóm đối chứng, rồi so tỉ lệ rời. Vì vậy khoản tiết kiệm nhóm báo cáo là mô phỏng. Tương tự,
 SHAP cho biết mô hình dựa vào đặc trưng nào, không cho biết đổi đặc trưng đó thì khách có ở lại không.
-Cuối cùng, dữ liệu không có mốc thời gian nên nhóm chưa kiểm tra được mô hình có còn đúng khi hành vi
-khách thay đổi.
+Cuối cùng, cả ba bộ dữ liệu đều không có mốc thời gian nên chưa kiểm tra được trôi khái niệm (concept drift); IBM là dữ liệu hư cấu, Orange trùng bộ nhân tạo `mlc_churn`, còn Iranian có 300 dòng trùng và chưa xác nhận được `Complains`, `Status` có ghi nhận trước thời điểm dự đoán hay không (mục 7.2.1).

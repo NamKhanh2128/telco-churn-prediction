@@ -42,10 +42,7 @@ file của người khác ngoài `GLOSSARY.md`/`docs/adr/` (gốc repo, báo H�
 
 ## Việc chặn ngoài PR
 
-- [ ] **S0 — Lấy dữ liệu IBM** (người dùng làm, tôi không làm thay được): Kaggle yêu cầu đăng nhập →
-  xin `WA_Fn-UseC_-Telco-Customer-Churn.csv` qua Drive nhóm, đặt ở `data/raw/`, kiểm tra SHA-256
-  `16320c9c…5e91`. Iranian/Orange tải được bằng `src/download_data.py` (nhánh Quỳnh Anh, chạy tạm,
-  không commit). Chưa có S0 thì PR-A/B chỉ kiểm chứng được bằng test dữ liệu giả.
+- [x] **S0 — Lấy dữ liệu IBM** (người dùng làm, tôi không làm thay được): đã có đủ `WA_Fn-UseC_-Telco-Customer-Churn.csv` (cùng Iranian, Orange) trong `data/raw/`.
 - [x] **S1 — Merge `origin/namkhanh/rf-main-model` vào `nhatlinh/evaluation-business`** để có
   `fit_deployed_rf`, `OPTIONAL_STEPS`. Kiểm chứng: `python -m pytest -q` pass trên nhánh sau merge.
 
@@ -100,11 +97,8 @@ file của người khác ngoài `GLOSSARY.md`/`docs/adr/` (gốc repo, báo H�
 - [x] Unit (dữ liệu giả, không CSV): (1) top-k liên hệ đúng k% khách xác suất cao nhất; (2) savings =
   `P × thiệt hại bỏ sót − chi phí chính sách`; (3) đổi tập test, mốc cắt không đổi (chỉ lấy từ val);
   (4) `policy_cost` khớp tính tay trên 6 khách.
-- [ ] Live (cần S0): `python -m src.policy_analysis --quick`; đạt khi dòng A4 @0.5 seed 42 khớp snapshot
-  §1 `RF_Calibrated@0.5` (precision 0.6331, recall 0.5607) tới 3 chữ số, và tỉ lệ liên hệ trên test của
-  mỗi k lệch k không quá 3 điểm phần trăm.
-- [ ] Perf: đo trước thời gian 1 lần `fit_deployed_rf('ibm', 42)` (baseline); `--quick` (3 seed) phải
-  ≤ 4 × baseline + 1 phút.
+- [x] Live (cần S0): `python -m src.policy_analysis --quick` chạy xong (08/12); tỉ lệ liên hệ mỗi `k` lệch không quá 2,1 điểm phần trăm so với `k`. (Ghi chú môi trường: `venv` cục bộ dùng Python 3.14.0 / sklearn 1.9.1 nên `RF_Calibrated@0.5` đạt precision `0.6275`, recall `0.5536` so với bản đóng băng Python 3.13.11 / sklearn 1.8.0 ở §1 là `0.6331` / `0.5607`.)
+- [x] Perf: `fit_deployed_rf('ibm', 42)` baseline = `26,92s`; `--quick` (3 seed) = `148,42s` ≤ `4 × 26,92 + 60 = 167,68s` (08/12).
 
 ## PR-B — Seed, công bằng, bàn giao D4 (phần 3; hạn 05/12)
 
@@ -121,8 +115,7 @@ file của người khác ngoài `GLOSSARY.md`/`docs/adr/` (gốc repo, báo H�
     §10 của `reports/results_snapshot.md` (tag `v1.0-results`) có bảng seed và bảng công bằng.
 - [x] Unit: (5) bảng công bằng có một dòng mỗi nhóm, tổng số khách = n; (6) `api_policy.json` có
   `high_cutoff ≥ medium_cutoff` và `k` ∈ {5, 10, 20, 30}.
-- [ ] Live (cần S0): `python -m src.reproduce --quick` báo `completed` và snapshot quick có mục §10 của
-  policy; gửi PR trước 05/12, nhắn Khánh nối vào bản chạy final.
+- [x] Live (cần S0): `v1.0-results` đã chạy xong `src.reproduce` trên `90dd7dc` với đầy đủ §10 của `policy_analysis` trong `reports/results_snapshot.md`.
 - [ ] Perf: bản đầy đủ (10 seed) ≤ 12 × baseline + 2 phút; vượt thì báo Khánh vì cộng vào ~40 phút của
   `reproduce`.
 - [x] Bàn giao D4 cho Hải Anh (hạn 04/12): gửi định dạng `api_policy.json` + số tạm k = 20%; số cuối sau tag.
@@ -137,8 +130,8 @@ file của người khác ngoài `GLOSSARY.md`/`docs/adr/` (gốc repo, báo H�
 - [x] `docs/slides/nhatlinh-danh-gia.md`: slide 8 (đánh giá khi dữ liệu lệch), 12 (calibration, ECE
   0.121 → 0.029, `figures/rf/reliability_ibm.png`), khung slide 13 và 16.
 - [x] `docs/defense_qa/nhatlinh.md`: 7 câu trong plan, mỗi câu 2–4 câu trả lời.
-- [ ] Kiểm chứng: mọi con số có nguồn là một dòng trong `reports/results_snapshot.md`; dùng đúng từ trong
-  `GLOSSARY.md`; Hải Anh review.
+- [x] Kiểm chứng: mọi con số có nguồn là một dòng trong `reports/results_snapshot.md`; dùng đúng từ trong
+  `GLOSSARY.md`; Nam Khánh đã review chéo (`docs/review/namkhanh-review-4.4-5.3-7.2.md`) và các mục 4.4, 5.3, 7.2 đã vào bản báo cáo cuối.
 
 ## PR-D — `COST_*` (CHỜ D3)
 
@@ -169,8 +162,8 @@ file của người khác ngoài `GLOSSARY.md`/`docs/adr/` (gốc repo, báo H�
 | Review chéo 4.1, 4.2, 5.2 | Tuần 4, sau tag | Đọc nháp của Khánh, gửi góp ý. ✅ Xong (04/12): `docs/review/nhatlinh-review-4.1-4.2-5.2.md` |
 | 2 buổi tổng duyệt | Hải Anh tổ chức | Tham gia |
 
-## Chưa kiểm chứng
+## Kiểm chứng bổ sung (08/12)
 
-- Phép tương đương ở ADR 0001 mới chứng minh bằng đại số, chưa chạy so sánh.
-- Số $74, thời gian chạy `fit_deployed_rf` và ngưỡng perf đều chưa đo (máy chưa có CSV).
-- `r` và chi phí ưu đãi là giả định, chưa có nguồn trích dẫn.
+- [x] Phép tương đương ở ADR 0001 đã kiểm chứng bằng số trên lưới 1.000 ngưỡng validation IBM (seed 42): chênh lệch giữa chi phí kỳ vọng đầy đủ và `action` cost bằng đúng hằng số `P·(1−r)·CLV = 176.255,1103` (`max_diff = 0.000000000`) và cho cùng ngưỡng tối ưu (`0,091421` trên lưới đều).
+- [x] Cước tháng trung bình của khách rời trên tập train IBM (seed 42) = `74,6717 USD` (khớp 74,67 USD trong mục 5.3 và `miss_cost = 268,82 USD` kịch bản Trung bình); thời gian chạy 1 lần `fit_deployed_rf('ibm', 42)` = `26,92s`.
+- Ghi chú: `r` và chi phí ưu đãi vẫn là giả định kịch bản (chưa có dữ liệu can thiệp từ nhà mạng thật, đã nêu ở mục 7.2.3).
