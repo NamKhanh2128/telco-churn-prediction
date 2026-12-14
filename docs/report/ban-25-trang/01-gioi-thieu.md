@@ -32,15 +32,15 @@ Mục tiêu chung là xây dựng mô hình học máy dự đoán khả năng k
 thông tin và hành vi sử dụng dịch vụ (thời gian đăng ký, tần suất sử dụng, mức phí, khiếu nại, gói cước). Cụ
 thể, đề tài:
 
-1. dùng rừng ngẫu nhiên (Random Forest, RF) [@breiman2001rf] làm phương pháp chính, so sánh với cây quyết định
+1. Dùng rừng ngẫu nhiên (Random Forest, RF) [@breiman2001rf] làm phương pháp chính, so sánh với cây quyết định
    (Decision Tree, DT), k láng giềng gần nhất (KNN), máy vectơ hỗ trợ (SVM) nhân tuyến tính (`SVM_Linear`) và
    nhân RBF (`SVM_RBF`), cùng hai mô hình cơ sở Dummy và hồi quy logistic (LogReg);
-2. đánh giá bằng Accuracy, độ chuẩn xác (Precision), độ phủ (Recall), F1, ROC-AUC, AP, điểm Brier và sai số
+2. Đánh giá bằng Accuracy, độ chuẩn xác (Precision), độ phủ (Recall), F1, ROC-AUC, AP, điểm Brier và sai số
    hiệu chỉnh kỳ vọng (ECE); kiểm tra độ ổn định qua 10 lần chia và kiểm định thống kê khác biệt giữa các mô
    hình;
-3. giải thích mô hình ở mức toàn cục và ở mức từng khách;
-4. thay ngưỡng mặc định 0,5 bằng chính sách quyết định gắn với chi phí và ngân sách liên hệ;
-5. xây dựng ứng dụng web demo: chấm điểm file khách, lập danh sách gọi kèm ưu đãi và lý do của từng khách.
+3. Giải thích mô hình ở mức toàn cục và ở mức từng khách;
+4. Thay ngưỡng mặc định 0,5 bằng chính sách quyết định gắn với chi phí và ngân sách liên hệ;
+5. Xây dựng ứng dụng web demo: chấm điểm file khách, lập danh sách gọi kèm ưu đãi và lý do của từng khách.
 
 **Phạm vi.** Ba bộ dữ liệu công khai được xử lý và đánh giá riêng, không gộp (chương 3). Theo quyết định D1 của
 nhóm, IBM Telco là bộ chính cho các phân tích sâu và cho demo, vì lớn nhất, có cước tháng bằng tiền
