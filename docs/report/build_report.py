@@ -79,6 +79,7 @@ MEMBERS = [
 ]
 TITLE_FOOTER = [
     "Mã nguồn: https://github.com/NamKhanh2128/telco-churn-prediction (tag v1.0-results)",
+    "Kết quả thực nghiệm: https://github.com/NamKhanh2128/telco-churn-prediction/blob/v1.0-results/reports/results_snapshot.md",
     "Hà Nội, tháng 12 năm 2026",
 ]
 
