@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="vi" data-bs-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cảnh báo rời mạng</title>
+<meta name="description" content="Danh sách khách hàng viễn thông nên gọi để giữ chân: nguy cơ rời mạng, lý do, ưu đãi nên đề xuất và kết quả từng cuộc gọi.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23206bc4'/%3E%3Cpath d='M9 18v-3a7 7 0 1 1 14 0v3M9 18a2 2 0 0 1 2-2h1v6h-1a2 2 0 0 1-2-2zM23 18a2 2 0 0 0-2-2h-1v6h1a2 2 0 0 0 2-2z' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Tabler 1.7.5 (MIT, https://tabler.io), vendored in frontend/vendor/tabler -->
+<link rel="stylesheet" href="/static/vendor/tabler/tabler.min.css">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-state="idle" data-view="list">
+<!-- Tabler Icons 3.54.0 (MIT, https://tabler.io/icons) -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+<symbol id="i-headset" viewBox="0 0 24 24"><path d="M4 14v-3a8 8 0 1 1 16 0v3" /> <path d="M18 19c0 1.657 -2.686 3 -6 3" /> <path d="M4 14a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2h-1a2 2 0 0 1 -2 -2v-3" /> <path d="M15 14a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2h-1a2 2 0 0 1 -2 -2v-3" /></symbol>
+<symbol id="i-phone-call" viewBox="0 0 24 24"><path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2" /> <path d="M15 7a2 2 0 0 1 2 2" /> <path d="M15 3a6 6 0 0 1 6 6" /></symbol>
+<symbol id="i-user-search" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /> <path d="M6 21v-2a4 4 0 0 1 4 -4h1.5" /> <path d="M15 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /> <path d="M20.2 20.2l1.8 1.8" /></symbol>
+<symbol id="i-chart-bar" viewBox="0 0 24 24"><path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6" /> <path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10" /> <path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14" /> <path d="M4 20h14" /></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /> <path d="M7 9l5 -5l5 5" /> <path d="M12 4l0 12" /></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /> <path d="M7 11l5 5l5 -5" /> <path d="M12 4l0 12" /></symbol>
+<symbol id="i-help-circle" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /> <path d="M12 16v.01" /> <path d="M12 13a2 2 0 0 0 .914 -3.782a1.98 1.98 0 0 0 -2.414 .483" /></symbol>
+<symbol id="i-file-spreadsheet" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4" /> <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" /> <path d="M8 11h8v7h-8l0 -7" /> <path d="M8 15h8" /> <path d="M11 11v7" /></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /> <path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /> <path d="M16 3.13a4 4 0 0 1 0 7.75" /> <path d="M21 21v-2a4 4 0 0 0 -3 -3.85" /></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2" /></symbol>
+<symbol id="i-target-arrow" viewBox="0 0 24 24"><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M12 7a5 5 0 1 0 5 5" /> <path d="M13 3.055a9 9 0 1 0 7.941 7.945" /> <path d="M15 6v3h3l3 -3h-3v-3l-3 3" /> <path d="M15 9l-3 3" /></symbol>
+<symbol id="i-percentage" viewBox="0 0 24 24"><path d="M16 17a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M6 7a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M6 18l12 -12" /></symbol>
+<symbol id="i-cash" viewBox="0 0 24 24"><path d="M7 15h-3a1 1 0 0 1 -1 -1v-8a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v3" /> <path d="M7 10a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8" /> <path d="M12 14a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5l10 -10" /></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /> <path d="M12 7v5l3 3" /></symbol>
+<symbol id="i-phone-off" viewBox="0 0 24 24"><path d="M3 21l18 -18" /> <path d="M5.831 14.161a15.946 15.946 0 0 1 -2.831 -8.161a2 2 0 0 1 2 -2h4l2 5l-2.5 1.5c.108 .22 .223 .435 .345 .645m1.751 2.277c.843 .84 1.822 1.544 2.904 2.078l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a15.963 15.963 0 0 1 -10.344 -4.657" /></symbol>
+<symbol id="i-user-x" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /> <path d="M6 21v-2a4 4 0 0 1 4 -4h3.5" /> <path d="M22 22l-5 -5" /> <path d="M17 22l5 -5" /></symbol>
+<symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6" /></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6" /></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /> <path d="M21 21l-6 -6" /></symbol>
+<symbol id="i-adjustments-horizontal" viewBox="0 0 24 24"><path d="M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M4 6l8 0" /> <path d="M16 6l4 0" /> <path d="M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M4 12l2 0" /> <path d="M10 12l10 0" /> <path d="M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M4 18l11 0" /> <path d="M19 18l1 0" /></symbol>
+<symbol id="i-alert-triangle" viewBox="0 0 24 24"><path d="M12 9v4" /> <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0" /> <path d="M12 16h.01" /></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6l-12 12" /> <path d="M6 6l12 12" /></symbol>
+<symbol id="i-info-circle" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /> <path d="M12 9h.01" /> <path d="M11 12h1v4h1" /></symbol>
+<symbol id="i-bulb" viewBox="0 0 24 24"><path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7" /> <path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3" /> <path d="M9.7 17l4.6 0" /></symbol>
+<symbol id="i-message" viewBox="0 0 24 24"><path d="M8 9h8" /> <path d="M8 13h6" /> <path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12" /></symbol>
+<symbol id="i-list-check" viewBox="0 0 24 24"><path d="M3.5 5.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 11.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 17.5l1.5 1.5l2.5 -2.5" /> <path d="M11 6l9 0" /> <path d="M11 12l9 0" /> <path d="M11 18l9 0" /></symbol>
+<symbol id="i-gift" viewBox="0 0 24 24"><path d="M3 9a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1l0 -2" /> <path d="M12 8l0 13" /> <path d="M19 12v7a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-7" /> <path d="M7.5 8a2.5 2.5 0 0 1 0 -5a4.8 8 0 0 1 4.5 5a4.8 8 0 0 1 4.5 -5a2.5 2.5 0 0 1 0 5" /></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12" /> <path d="M16 3v4" /> <path d="M8 3v4" /> <path d="M4 11h16" /></symbol>
+<symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4" /> <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" /> <path d="M9 9l1 0" /> <path d="M9 13l6 0" /> <path d="M9 17l6 0" /></symbol>
+<symbol id="i-credit-card" viewBox="0 0 24 24"><path d="M3 8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -8" /> <path d="M3 10l18 0" /> <path d="M7 15l.01 0" /> <path d="M11 15l2 0" /></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 18l.01 0" /> <path d="M9.172 15.172a4 4 0 0 1 5.656 0" /> <path d="M6.343 12.343a8 8 0 0 1 11.314 0" /> <path d="M3.515 9.515c4.686 -4.687 12.284 -4.687 17 0" /></symbol>
+<symbol id="i-device-tv" viewBox="0 0 24 24"><path d="M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9" /> <path d="M16 3l-4 4l-4 -4" /></symbol>
+<symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06" /> <path d="M15 19l2 2l4 -4" /></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /> <path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /></symbol>
+<symbol id="i-trending-up" viewBox="0 0 24 24"><path d="M3 17l6 -6l4 4l8 -8" /> <path d="M14 7l7 0l0 7" /></symbol>
+<symbol id="i-trending-down" viewBox="0 0 24 24"><path d="M3 7l6 6l4 -4l8 8" /> <path d="M21 10l0 7l-7 0" /></symbol>
+<symbol id="i-arrow-back-up" viewBox="0 0 24 24"><path d="M9 14l-4 -4l4 -4" /> <path d="M5 10h11a4 4 0 1 1 0 8h-1" /></symbol>
+<symbol id="i-database" viewBox="0 0 24 24"><path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0" /> <path d="M4 6v6a8 3 0 0 0 16 0v-6" /> <path d="M4 12v6a8 3 0 0 0 16 0v-6" /></symbol>
+<symbol id="i-circle-check" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /> <path d="M9 12l2 2l4 -4" /></symbol>
+<symbol id="i-report-money" viewBox="0 0 24 24"><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2" /> <path d="M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2" /> <path d="M14 11h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5" /> <path d="M12 17v1m0 -8v1" /></symbol>
+<symbol id="i-coin" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /> <path d="M14.8 9a2 2 0 0 0 -1.8 -1h-2a2 2 0 1 0 0 4h2a2 2 0 1 1 0 4h-2a2 2 0 0 1 -1.8 -1" /> <path d="M12 7v10" /></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7l16 0" /> <path d="M10 11l0 6" /> <path d="M14 11l0 6" /> <path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /> <path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></symbol>
+<symbol id="i-notes" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14" /> <path d="M9 7l6 0" /> <path d="M9 11l6 0" /> <path d="M9 15l4 0" /></symbol>
+<symbol id="i-menu-2" viewBox="0 0 24 24"><path d="M4 6l16 0" /> <path d="M4 12l16 0" /> <path d="M4 18l16 0" /></symbol>
+<symbol id="i-keyboard" viewBox="0 0 24 24"><path d="M2 8a2 2 0 0 1 2 -2h16a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2l0 -8" /> <path d="M6 10l0 .01" /> <path d="M10 10l0 .01" /> <path d="M14 10l0 .01" /> <path d="M18 10l0 .01" /> <path d="M6 14l0 .01" /> <path d="M18 14l0 .01" /> <path d="M10 14l4 .01" /></symbol>
+<symbol id="i-table" viewBox="0 0 24 24"><path d="M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14" /> <path d="M3 10h18" /> <path d="M10 3v18" /></symbol>
+<symbol id="i-file-upload" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4" /> <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" /> <path d="M12 11v6" /> <path d="M9.5 13.5l2.5 -2.5l2.5 2.5" /></symbol>
+<symbol id="i-chart-line" viewBox="0 0 24 24"><path d="M4 19l16 0" /> <path d="M4 15l4 -6l4 2l4 -5l4 4" /></symbol>
+<symbol id="i-player-play" viewBox="0 0 24 24"><path d="M7 4v16l13 -8l-13 -8" /></symbol>
+</svg>
+
+<div class="page">
+  <header class="navbar navbar-expand-md d-print-none">
+    <div class="container-xl">
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar-menu" aria-controls="navbar-menu" aria-expanded="false" aria-label="Mở menu"><span class="navbar-toggler-icon"></span></button>
+      <a class="navbar-brand brand pe-0 pe-md-3" href="#danh-sach">
+        <span class="brand-mark"><svg class="icon"><use href="#i-headset"/></svg></span>
+        <span>Cảnh báo rời mạng</span>
+      </a>
+      <div class="navbar-nav flex-row order-md-last gap-2">
+        <button type="button" class="btn btn-ghost-secondary d-none d-xl-inline-flex" id="btn-guide" data-bs-toggle="modal" data-bs-target="#guide"><svg class="icon"><use href="#i-help-circle"/></svg>Cách chuẩn bị file</button>
+        <label class="btn btn-primary" for="file-input" id="btn-upload" tabindex="0" role="button"><svg class="icon"><use href="#i-upload"/></svg><span class="d-none d-sm-inline">Tải file khách hàng</span><span class="d-sm-none">Tải file</span></label>
+        <input type="file" id="file-input" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+      </div>
+      <div class="collapse navbar-collapse" id="navbar-menu">
+        <ul class="navbar-nav">
+          <li class="nav-item" data-tab="list"><a class="nav-link" href="#danh-sach"><span class="nav-link-icon"><svg class="icon"><use href="#i-phone-call"/></svg></span><span class="nav-link-title">Danh sách gọi</span><span class="badge bg-primary-lt ms-2" id="nav-n"></span></a></li>
+          <li class="nav-item" data-tab="check"><a class="nav-link" href="#kiem-tra"><span class="nav-link-icon"><svg class="icon"><use href="#i-user-search"/></svg></span><span class="nav-link-title">Thử một khách</span></a></li>
+          <li class="nav-item" data-tab="model"><a class="nav-link" href="#mo-hinh"><span class="nav-link-icon"><svg class="icon"><use href="#i-chart-bar"/></svg></span><span class="nav-link-title">Về mô hình</span></a></li>
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <div class="page-wrapper">
+    <div class="container-xl"><div class="alert alert-danger mt-3 mb-0" id="notice" role="alert" hidden></div></div>
+
+    <!-- Danh sách gọi -->
+    <section class="view" id="view-list" aria-labelledby="list-title">
+      <div class="page-header d-print-none">
+        <div class="container-xl">
+          <div class="row g-2 align-items-center">
+            <div class="col">
+              <div class="page-pretitle" id="file-info">Đang tải dữ liệu mẫu…</div>
+              <h2 class="page-title" id="list-title">Danh sách gọi giữ chân khách hàng</h2>
+            </div>
+            <div class="col-12 col-md-auto ms-auto d-print-none">
+              <div class="btn-list">
+                <button type="button" class="btn d-xl-none" data-bs-toggle="modal" data-bs-target="#guide"><svg class="icon"><use href="#i-help-circle"/></svg>Cách chuẩn bị file</button>
+                <button type="button" class="btn" id="btn-demo"><svg class="icon"><use href="#i-database"/></svg>Dữ liệu mẫu</button>
+                <button type="button" class="btn btn-outline-primary" id="btn-export"><svg class="icon"><use href="#i-file-spreadsheet"/></svg>Xuất Excel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="page-body">
+        <div class="container-xl">
+          <div class="alert alert-warning" id="batch-errors" hidden></div>
+
+          <div class="row row-deck row-cards">
+            <div class="col-sm-6 col-lg-3">
+              <div class="card card-sm"><div class="card-body"><div class="row align-items-center">
+                <div class="col-auto"><span class="bg-primary text-white avatar"><svg class="icon"><use href="#i-users"/></svg></span></div>
+                <div class="col"><div class="stat-v" id="st-n">—</div><div class="text-secondary" id="st-n-s">khách trong file</div></div>
+              </div></div></div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+              <div class="card card-sm"><div class="card-body"><div class="row align-items-center">
+                <div class="col-auto"><span class="bg-red text-white avatar"><svg class="icon"><use href="#i-report-money"/></svg></span></div>
+                <div class="col"><div class="stat-v" id="st-rev">—</div><div class="text-secondary">cước mỗi tháng có nguy cơ mất</div></div>
+              </div></div></div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+              <div class="card card-sm"><div class="card-body"><div class="row align-items-center">
+                <div class="col-auto"><span class="bg-green text-white avatar"><svg class="icon"><use href="#i-target-arrow"/></svg></span></div>
+                <div class="col"><div class="stat-v" id="st-hit">—</div><div class="text-secondary" id="st-hit-s">cuộc gọi gặp đúng người sắp rời</div></div>
+              </div></div></div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+              <div class="card card-sm"><div class="card-body"><div class="row align-items-center">
+                <div class="col-auto"><span class="bg-azure text-white avatar"><svg class="icon"><use href="#i-cash"/></svg></span></div>
+                <div class="col"><div class="stat-v" id="st-net">—</div><div class="text-secondary" id="st-net-s">lợi ích ước tính của đợt gọi</div></div>
+              </div></div></div>
+            </div>
+
+            <div class="col-lg-8">
+              <div class="card">
+                <div class="card-header">
+                  <h3 class="card-title">Kế hoạch gọi đợt này</h3>
+                  <div class="card-actions"><button type="button" class="btn btn-ghost-primary btn-sm" id="btn-costs" data-bs-toggle="modal" data-bs-target="#costs"><svg class="icon"><use href="#i-adjustments-horizontal"/></svg>Giả định chi phí</button></div>
+                </div>
+                <div class="card-body">
+                  <p class="finding" id="headline">Đang chấm điểm khách hàng…</p>
+                  <div class="row g-4">
+                    <div class="col-md-5">
+                      <label class="form-label" for="plan-n">Tổng đài gọi được</label>
+                      <div class="input-group mb-2">
+                        <button type="button" class="btn" id="plan-minus" aria-label="Bớt 10 khách">−</button>
+                        <input type="number" class="form-control text-center plan-n" id="plan-n" min="0" step="1" inputmode="numeric">
+                        <button type="button" class="btn" id="plan-plus" aria-label="Thêm 10 khách">+</button>
+                        <span class="input-group-text">khách</span>
+                      </div>
+                      <input type="range" class="form-range mb-3" id="plan-range" min="0" max="100" step="1" value="20" aria-label="Số khách sẽ gọi">
+                      <div class="form-selectgroup form-selectgroup-pills" id="plan-presets" role="group" aria-label="Chọn nhanh">
+                        <label class="form-selectgroup-item"><input type="radio" name="preset" value="0.1" class="form-selectgroup-input"><span class="form-selectgroup-label">10%</span></label>
+                        <label class="form-selectgroup-item"><input type="radio" name="preset" value="0.2" class="form-selectgroup-input"><span class="form-selectgroup-label">20%</span></label>
+                        <label class="form-selectgroup-item"><input type="radio" name="preset" value="0.3" class="form-selectgroup-input"><span class="form-selectgroup-label">30%</span></label>
+                        <label class="form-selectgroup-item"><input type="radio" name="preset" value="best" class="form-selectgroup-input"><span class="form-selectgroup-label" id="preset-best">Có lợi nhất</span></label>
+                      </div>
+                      <p class="text-secondary small mt-3 mb-0" id="plan-share"></p>
+                    </div>
+                    <div class="col-md-7">
+                      <div class="subheader mb-2">Phần khách sắp rời gặp được theo số khách được gọi</div>
+                      <div class="chart" id="chart-gain" role="img" aria-label="Phần khách sắp rời gặp được theo số khách được gọi"></div>
+                      <div class="chart-legend"><span><i class="lg-model"></i>Gọi theo danh sách (nguy cơ cao trước)</span><span><i class="lg-rand"></i>Gọi ngẫu nhiên</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-4">
+              <div class="card">
+                <div class="card-header">
+                  <h3 class="card-title">Tiến độ đợt gọi</h3>
+                  <div class="card-actions"><button type="button" class="btn btn-ghost-danger btn-sm" id="progress-reset" hidden><svg class="icon"><use href="#i-trash"/></svg>Xóa kết quả</button></div>
+                </div>
+                <div class="card-body">
+                  <div class="d-flex align-items-baseline mb-2">
+                    <div class="h1 mb-0 me-2" id="progress-done">0</div>
+                    <div class="text-secondary" id="progress-total">/ 0 khách đã có kết quả</div>
+                    <div class="ms-auto fw-medium" id="progress-pct">0%</div>
+                  </div>
+                  <div class="progress progress-separated mb-3" id="progress-bar" role="img" aria-label="Kết quả cuộc gọi"></div>
+                  <div id="progress-list"></div>
+                  <p class="text-secondary small mt-3 mb-0">Chọn một khách ở danh sách bên dưới, gọi rồi ghi kết quả bằng nút hoặc phím 1–4. Kết quả và ghi chú được lưu trên trình duyệt này và có trong file Excel xuất ra.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row row-cards work">
+            <div class="col-lg-7 col-xxl-8">
+              <div class="card">
+                <div class="card-header">
+                  <ul class="nav nav-tabs card-header-tabs" id="filters" role="group" aria-label="Lọc danh sách"></ul>
+                </div>
+                <div class="card-body border-bottom py-3">
+                  <div class="input-icon">
+                    <span class="input-icon-addon"><svg class="icon"><use href="#i-search"/></svg></span>
+                    <input type="search" class="form-control" id="search" placeholder="Tìm mã khách hàng" autocomplete="off" aria-label="Tìm mã khách hàng">
+                  </div>
+                </div>
+                <div class="table-responsive">
+                  <table class="table card-table table-vcenter table-hover q">
+                    <thead><tr><th class="c-rank">Hạng</th><th>Khách hàng</th><th>Nguy cơ</th><th class="c-offer">Nên đề xuất</th><th>Kết quả</th></tr></thead>
+                    <tbody id="list-body"></tbody>
+                  </table>
+                </div>
+                <div class="card-footer d-flex align-items-center">
+                  <p class="m-0 text-secondary" id="list-count"></p>
+                  <button type="button" class="btn ms-auto" id="more" hidden></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-5 col-xxl-4">
+              <div class="card pane" id="pane" aria-label="Khách đang xem">
+                <div class="empty" id="pane-empty">
+                  <div class="empty-icon"><svg class="icon"><use href="#i-user-search"/></svg></div>
+                  <p class="empty-title">Chọn một khách</p>
+                  <p class="empty-subtitle text-secondary">Bấm vào một khách trong danh sách để xem nên đề xuất gì, nói gì khi gọi và ghi lại kết quả.</p>
+                </div>
+                <div class="pane-in" id="pane-in" hidden>
+                  <div class="card-header pane-head">
+                    <button type="button" class="btn btn-ghost-secondary btn-icon back" id="pane-close" aria-label="Quay lại danh sách"><svg class="icon"><use href="#i-chevron-left"/></svg></button>
+                    <span class="avatar me-3" id="pane-avatar" aria-hidden="true"></span>
+                    <div class="flex-fill">
+                      <h3 class="card-title pane-id" id="pane-id"></h3>
+                      <div class="text-secondary small" id="pane-pos"></div>
+                    </div>
+                    <div class="btn-list flex-nowrap">
+                      <button type="button" class="btn btn-icon" id="pane-prev" aria-label="Khách trước" title="Khách trước (↑)"><svg class="icon"><use href="#i-chevron-left"/></svg></button>
+                      <button type="button" class="btn btn-icon" id="pane-next" aria-label="Khách sau" title="Khách sau (↓)"><svg class="icon"><use href="#i-chevron-right"/></svg></button>
+                    </div>
+                  </div>
+                  <div class="card-body pane-scroll" id="pane-scroll">
+                    <div class="d-flex align-items-end gap-3">
+                      <div>
+                        <div class="subheader">Nguy cơ rời mạng</div>
+                        <div class="risk-big" id="pane-p"></div>
+                      </div>
+                      <div class="ms-auto text-end pb-1">
+                        <span id="pane-tier"></span>
+                        <div class="text-secondary small mt-1" id="pane-action"></div>
+                      </div>
+                    </div>
+                    <div class="riskbar" id="pane-bar" aria-hidden="true"></div>
+
+                    <div class="datagrid" id="pane-facts"></div>
+
+                    <h4 class="sec-title"><svg class="icon"><use href="#i-gift"/></svg>Nên đề xuất</h4>
+                    <div id="pane-offer"></div>
+                    <h4 class="sec-title"><svg class="icon"><use href="#i-list-check"/></svg>Khi gọi</h4>
+                    <div id="pane-script"></div>
+                    <h4 class="sec-title"><svg class="icon"><use href="#i-bulb"/></svg><span id="pane-why-h">Vì sao</span></h4>
+                    <div id="pane-why"></div>
+                  </div>
+                  <div class="card-footer pane-foot">
+                    <input type="text" class="form-control mb-2" id="pane-note" placeholder="Ghi chú cuộc gọi (không bắt buộc)" autocomplete="off" aria-label="Ghi chú cuộc gọi">
+                    <div class="outcomes" id="outcomes" role="group" aria-label="Kết quả cuộc gọi">
+                      <button type="button" class="btn btn-outline-success" data-o="kept"><svg class="icon"><use href="#i-check"/></svg>Đồng ý ở lại<kbd>1</kbd></button>
+                      <button type="button" class="btn btn-outline-primary" data-o="later"><svg class="icon"><use href="#i-clock"/></svg>Hẹn gọi lại<kbd>2</kbd></button>
+                      <button type="button" class="btn btn-outline-secondary" data-o="noanswer"><svg class="icon"><use href="#i-phone-off"/></svg>Không nghe máy<kbd>3</kbd></button>
+                      <button type="button" class="btn btn-outline-danger" data-o="lost"><svg class="icon"><use href="#i-user-x"/></svg>Vẫn muốn rời<kbd>4</kbd></button>
+                    </div>
+                    <div class="text-secondary small mt-2 keys"><svg class="icon"><use href="#i-keyboard"/></svg>Phím 1–4 để ghi kết quả, ↑ ↓ để chuyển khách</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="drop" id="drop" hidden><div><svg class="icon"><use href="#i-file-upload"/></svg>Thả file Excel hoặc CSV vào đây</div></div>
+    </section>
+
+    <!-- Thử một khách -->
+    <section class="view" id="view-check" aria-labelledby="check-title" hidden>
+      <div class="page-header d-print-none">
+        <div class="container-xl">
+          <div class="row g-2 align-items-center">
+            <div class="col">
+              <div class="page-pretitle">Mô phỏng</div>
+              <h2 class="page-title" id="check-title">Thử một khách</h2>
+              <div class="text-secondary mt-1">Đổi thông tin của khách, nguy cơ rời mạng cập nhật ngay.</div>
+            </div>
+            <div class="col-auto ms-auto">
+              <div class="btn-list">
+                <button type="button" class="btn" data-sample="high"><span class="status-dot status-red me-1"></span>Khách mẫu nguy cơ cao</button>
+                <button type="button" class="btn" data-sample="low"><span class="status-dot status-green me-1"></span>Khách mẫu nguy cơ thấp</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="page-body">
+        <div class="container-xl">
+          <div class="row row-cards">
+            <div class="col-lg-7">
+              <form class="card" id="predict-form" novalidate>
+                <div class="card-header"><h3 class="card-title">Thông tin khách hàng</h3></div>
+                <div class="card-body">
+                  <div class="subheader mb-3">Hợp đồng và cước</div>
+                  <div class="mb-3">
+                    <label class="form-label" for="tenure">Số tháng đã dùng</label>
+                    <div class="row g-3 align-items-center">
+                      <div class="col"><input type="range" class="form-range" id="tenure" name="tenure" min="0" max="72" step="1" value="12"></div>
+                      <div class="col-auto"><div class="input-group input-group-flat num-box"><input type="number" class="form-control text-end" id="tenure-n" min="0" aria-label="Số tháng đã dùng"><span class="input-group-text">tháng</span></div></div>
+                    </div>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label" for="MonthlyCharges">Cước tháng</label>
+                    <div class="row g-3 align-items-center">
+                      <div class="col"><input type="range" class="form-range" id="MonthlyCharges" name="MonthlyCharges" min="18" max="120" step="0.05" value="75.5"></div>
+                      <div class="col-auto"><div class="input-group input-group-flat num-box"><input type="number" class="form-control text-end" id="charge-n" min="0" step="0.05" aria-label="Cước tháng"><span class="input-group-text">USD</span></div></div>
+                    </div>
+                  </div>
+                  <div class="mb-3">
+                    <div class="form-label" id="l-contract">Loại hợp đồng</div>
+                    <div class="form-selectgroup" role="radiogroup" aria-labelledby="l-contract" data-name="Contract">
+                      <label class="form-selectgroup-item"><input type="radio" name="Contract" value="Month-to-month" class="form-selectgroup-input"><span class="form-selectgroup-label">Theo tháng</span></label>
+                      <label class="form-selectgroup-item"><input type="radio" name="Contract" value="One year" class="form-selectgroup-input"><span class="form-selectgroup-label">1 năm</span></label>
+                      <label class="form-selectgroup-item"><input type="radio" name="Contract" value="Two year" class="form-selectgroup-input"><span class="form-selectgroup-label">2 năm</span></label>
+                    </div>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label" for="PaymentMethod">Hình thức thanh toán</label>
+                    <select class="form-select" id="PaymentMethod" name="PaymentMethod"><option value="Electronic check">Séc điện tử</option><option value="Mailed check">Séc gửi bưu điện</option><option value="Bank transfer (automatic)">Chuyển khoản tự động</option><option value="Credit card (automatic)">Thẻ tín dụng tự động</option></select>
+                  </div>
+                  <label class="form-check form-switch mb-4"><input class="form-check-input" type="checkbox" data-name="PaperlessBilling"><span class="form-check-label">Dùng hóa đơn điện tử</span></label>
+
+                  <div class="subheader mb-3">Dịch vụ đang dùng</div>
+                  <div class="mb-3">
+                    <div class="form-label" id="l-internet">Internet</div>
+                    <div class="form-selectgroup" role="radiogroup" aria-labelledby="l-internet" data-name="InternetService">
+                      <label class="form-selectgroup-item"><input type="radio" name="InternetService" value="Fiber optic" class="form-selectgroup-input"><span class="form-selectgroup-label">Cáp quang</span></label>
+                      <label class="form-selectgroup-item"><input type="radio" name="InternetService" value="DSL" class="form-selectgroup-input"><span class="form-selectgroup-label">DSL</span></label>
+                      <label class="form-selectgroup-item"><input type="radio" name="InternetService" value="No" class="form-selectgroup-input"><span class="form-selectgroup-label">Không dùng</span></label>
+                    </div>
+                  </div>
+                  <div class="mb-3">
+                    <div class="form-label" id="l-addons">Dịch vụ cộng thêm của Internet</div>
+                    <div class="form-selectgroup form-selectgroup-pills" role="group" aria-labelledby="l-addons" id="addons">
+                      <label class="form-selectgroup-item"><input type="checkbox" value="OnlineSecurity" class="form-selectgroup-input"><span class="form-selectgroup-label">Bảo mật trực tuyến</span></label>
+                      <label class="form-selectgroup-item"><input type="checkbox" value="TechSupport" class="form-selectgroup-input"><span class="form-selectgroup-label">Hỗ trợ kỹ thuật</span></label>
+                      <label class="form-selectgroup-item"><input type="checkbox" value="OnlineBackup" class="form-selectgroup-input"><span class="form-selectgroup-label">Sao lưu trực tuyến</span></label>
+                      <label class="form-selectgroup-item"><input type="checkbox" value="DeviceProtection" class="form-selectgroup-input"><span class="form-selectgroup-label">Bảo hành thiết bị</span></label>
+                      <label class="form-selectgroup-item"><input type="checkbox" value="StreamingTV" class="form-selectgroup-input"><span class="form-selectgroup-label">Truyền hình</span></label>
+                      <label class="form-selectgroup-item"><input type="checkbox" value="StreamingMovies" class="form-selectgroup-input"><span class="form-selectgroup-label">Phim</span></label>
+                    </div>
+                  </div>
+                  <div class="mb-4">
+                    <div class="form-label" id="l-phone">Điện thoại cố định</div>
+                    <div class="form-selectgroup" role="radiogroup" aria-labelledby="l-phone" data-name="phone">
+                      <label class="form-selectgroup-item"><input type="radio" name="phone" value="none" class="form-selectgroup-input"><span class="form-selectgroup-label">Không dùng</span></label>
+                      <label class="form-selectgroup-item"><input type="radio" name="phone" value="one" class="form-selectgroup-input"><span class="form-selectgroup-label">Một đường dây</span></label>
+                      <label class="form-selectgroup-item"><input type="radio" name="phone" value="many" class="form-selectgroup-input"><span class="form-selectgroup-label">Nhiều đường dây</span></label>
+                    </div>
+                  </div>
+
+                  <div class="subheader mb-3">Thông tin khách</div>
+                  <div class="mb-3">
+                    <div class="form-label" id="l-gender">Giới tính</div>
+                    <div class="form-selectgroup" role="radiogroup" aria-labelledby="l-gender" data-name="gender">
+                      <label class="form-selectgroup-item"><input type="radio" name="gender" value="Female" class="form-selectgroup-input"><span class="form-selectgroup-label">Nữ</span></label>
+                      <label class="form-selectgroup-item"><input type="radio" name="gender" value="Male" class="form-selectgroup-input"><span class="form-selectgroup-label">Nam</span></label>
+                    </div>
+                  </div>
+                  <label class="form-check form-switch"><input class="form-check-input" type="checkbox" data-name="SeniorCitizen"><span class="form-check-label">Từ 65 tuổi trở lên</span></label>
+                  <label class="form-check form-switch"><input class="form-check-input" type="checkbox" data-name="Partner"><span class="form-check-label">Có vợ/chồng</span></label>
+                  <label class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" data-name="Dependents"><span class="form-check-label">Có người phụ thuộc</span></label>
+                </div>
+              </form>
+            </div>
+
+            <div class="col-lg-5">
+              <div class="card result" id="check-result" aria-live="polite">
+                <div class="card-body">
+                  <span class="live badge bg-azure-lt" id="live" hidden>Đang cập nhật…</span>
+                  <div class="d-flex align-items-end gap-3">
+                    <div>
+                      <div class="subheader">Nguy cơ rời mạng</div>
+                      <div class="risk-big" id="c-p">—</div>
+                    </div>
+                    <div class="ms-auto text-end pb-1"><span id="c-badge"></span></div>
+                  </div>
+                  <div class="riskbar" id="c-bar" aria-hidden="true"></div>
+                  <p class="mb-0" id="c-tier"></p>
+                  <div class="c-more" id="c-more">
+                    <h4 class="sec-title"><svg class="icon"><use href="#i-gift"/></svg>Nên đề xuất</h4>
+                    <div id="c-offer"></div>
+                    <h4 class="sec-title"><svg class="icon"><use href="#i-bulb"/></svg><span id="c-why-h">Vì sao</span></h4>
+                    <div id="c-why"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="c-mini d-lg-none" id="c-mini" hidden><span class="text-secondary">Nguy cơ rời mạng</span><b id="c-mini-p">—</b><span id="c-mini-t"></span><span class="ms-auto text-primary small">Xem chi tiết</span></button>
+    </section>
+
+    <!-- Về mô hình -->
+    <section class="view" id="view-model" aria-labelledby="model-title" hidden>
+      <div class="page-header d-print-none">
+        <div class="container-xl">
+          <div class="page-pretitle">Random Forest · dữ liệu mẫu IBM Telco</div>
+          <h2 class="page-title" id="model-title">Về mô hình dự báo</h2>
+          <div class="text-secondary mt-1 lede" id="model-lede">Đang tải…</div>
+        </div>
+      </div>
+      <div class="page-body">
+        <div class="container-xl">
+          <div class="row row-deck row-cards" id="model-stats"></div>
+
+          <div class="row row-cards">
+            <div class="col-12">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3 class="card-title">Gọi bao nhiêu khách thì được gì</h3>
+                    <p class="card-subtitle" id="k-note"></p>
+                  </div>
+                </div>
+                <div class="table-responsive">
+                  <table class="table card-table table-vcenter">
+                    <thead><tr><th>Gọi nhóm có nguy cơ cao nhất</th><th>Tỉ lệ gọi trúng</th><th>Tìm ra trong số khách sắp rời</th><th class="text-end">So với gọi ngẫu nhiên</th></tr></thead>
+                    <tbody id="k-body"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="card">
+                <div class="card-header"><h3 class="card-title">Ba mức nguy cơ</h3></div>
+                <div class="list-group list-group-flush" id="tiers"></div>
+                <div class="card-footer text-secondary" id="policy-note"></div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="card">
+                <div class="card-header"><h3 class="card-title">Giới hạn cần biết</h3></div>
+                <div class="list-group list-group-flush" id="limits"></div>
+              </div>
+            </div>
+            <div class="col-12">
+              <div class="card">
+                <div class="accordion accordion-flush" id="tech">
+                  <div class="accordion-item">
+                    <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#tech-body" aria-expanded="false" aria-controls="tech-body">Chi tiết kỹ thuật cho bộ phận phân tích</button></h2>
+                    <div id="tech-body" class="accordion-collapse collapse" data-bs-parent="#tech">
+                      <div class="accordion-body">
+                        <div class="row g-4">
+                          <div class="col-lg-6">
+                            <div class="subheader mb-2">Chỉ số trên tập kiểm tra</div>
+                            <div class="table-responsive"><table class="table table-sm table-vcenter" id="metrics-table"><tbody></tbody></table></div>
+                            <div class="subheader mt-4 mb-2">So với các mô hình khác</div>
+                            <p class="text-secondary small">AP (diện tích dưới đường Precision–Recall), trung bình ± độ lệch chuẩn qua 10 lần chia dữ liệu.</p>
+                            <div class="table-responsive"><table class="table table-sm table-vcenter" id="cmp-table"><thead><tr><th>Mô hình</th><th class="text-end">AP</th></tr></thead><tbody></tbody></table></div>
+                          </div>
+                          <div class="col-lg-6">
+                            <div class="subheader mb-2">Dữ liệu và huấn luyện</div>
+                            <div class="datagrid" id="facts"></div>
+                            <div class="subheader mt-4 mb-2">Tích hợp qua API</div>
+                            <p>Hệ thống CRM có thể gọi API để chấm điểm một khách hoặc cả một file. Tài liệu đầy đủ ở <a href="/docs" target="_blank" rel="noopener">/docs</a>.</p>
+                            <ul class="small">
+                              <li><code>POST /predict</code> một khách: xác suất, mức nguy cơ, lý do, ưu đãi</li>
+                              <li><code>POST /batch</code> file CSV hoặc Excel: điểm và ưu đãi của từng khách</li>
+                              <li><code>GET /model-info</code> thông tin mô hình</li>
+                              <li><code>GET /health</code> trạng thái và chính sách đang dùng</li>
+                            </ul>
+                            <pre class="code" id="curl">curl -X POST {origin}/batch \
+  --data-binary @khach_hang.xlsx</pre>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer footer-transparent d-print-none">
+      <div class="container-xl">
+        <div class="row text-center align-items-center flex-row-reverse">
+          <div class="col-lg-auto ms-lg-auto">
+            <ul class="list-inline list-inline-dots mb-0">
+              <li class="list-inline-item"><a href="/docs" class="link-secondary" target="_blank" rel="noopener">Tài liệu API</a></li>
+              <li class="list-inline-item"><a href="https://github.com/NamKhanh2128/telco-churn-prediction" class="link-secondary" target="_blank" rel="noopener">Mã nguồn</a></li>
+            </ul>
+          </div>
+          <div class="col-12 col-lg-auto mt-3 mt-lg-0">Đồ án IT3190 · Nhóm 3 · Dự báo khách hàng rời mạng viễn thông</div>
+        </div>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<!-- Giả định chi phí -->
+<div class="modal modal-blur fade" id="costs" tabindex="-1" aria-labelledby="costs-title" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="costs-title">Giả định chi phí</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-secondary">Lợi ích ước tính = số khách sắp rời được gọi tới × giá trị giữ lại mỗi khách − số khách được gọi × chi phí ưu đãi. Chọn một bộ giả định của báo cáo hoặc nhập số của doanh nghiệp.</p>
+        <div class="form-selectgroup mb-3" id="scenario-seg" role="radiogroup" aria-label="Bộ giả định"></div>
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            <label class="form-label" for="cost-offer">Chi phí ưu đãi mỗi khách được gọi</label>
+            <div class="input-group"><input type="number" class="form-control" id="cost-offer" min="0" step="1"><span class="input-group-text">USD</span></div>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="cost-miss">Giá trị giữ lại mỗi khách sắp rời được gọi tới</label>
+            <div class="input-group"><input type="number" class="form-control" id="cost-miss" min="0" step="0.01"><span class="input-group-text">USD</span></div>
+          </div>
+        </div>
+        <div class="subheader mb-2">Lợi ích ước tính theo số khách được gọi</div>
+        <div class="chart chart-net" id="chart-net" role="img" aria-label="Lợi ích ước tính theo số khách được gọi"></div>
+        <p class="mt-2 mb-0" id="best-line"></p>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-primary" data-bs-dismiss="modal">Xong</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Hướng dẫn chuẩn bị file -->
+<div class="modal modal-blur fade" id="guide" tabindex="-1" aria-labelledby="guide-title" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="guide-title">Cách chuẩn bị file khách hàng</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <div class="modal-body">
+        <ul class="steps steps-vertical">
+          <li class="step-item"><div class="h4 m-0">Xuất danh sách khách</div><div class="text-secondary">Từ hệ thống CRM ra Excel (.xlsx) hoặc CSV, mỗi dòng một khách.</div></li>
+          <li class="step-item"><div class="h4 m-0">Đặt tên cột đúng như bảng dưới</div><div class="text-secondary">Cột khác trong file được bỏ qua.</div></li>
+          <li class="step-item"><div class="h4 m-0">Tải file lên</div><div class="text-secondary">Dòng sai được báo lại kèm lý do; các dòng còn lại vẫn được chấm điểm. Tối đa 20.000 khách và 5 MB mỗi lần.</div></li>
+        </ul>
+        <button type="button" class="btn btn-outline-primary my-3" id="btn-template"><svg class="icon"><use href="#i-download"/></svg>Tải file mẫu (Excel)</button>
+        <div class="table-responsive">
+          <table class="table table-sm table-vcenter">
+            <thead><tr><th>Tên cột</th><th>Ý nghĩa</th><th>Giá trị hợp lệ</th></tr></thead>
+            <tbody>
+              <tr><td><code>customerID</code></td><td>Mã khách hàng (không bắt buộc)</td><td>Bất kỳ</td></tr>
+              <tr><td><code>tenure</code></td><td>Số tháng đã dùng dịch vụ</td><td>Số nguyên từ 0</td></tr>
+              <tr><td><code>MonthlyCharges</code></td><td>Cước tháng (USD)</td><td>Số từ 0</td></tr>
+              <tr><td><code>Contract</code></td><td>Loại hợp đồng</td><td><code>Month-to-month</code>, <code>One year</code>, <code>Two year</code></td></tr>
+              <tr><td><code>PaymentMethod</code></td><td>Hình thức thanh toán</td><td><code>Electronic check</code>, <code>Mailed check</code>, <code>Bank transfer (automatic)</code>, <code>Credit card (automatic)</code></td></tr>
+              <tr><td><code>PaperlessBilling</code></td><td>Hóa đơn điện tử</td><td><code>Yes</code>, <code>No</code></td></tr>
+              <tr><td><code>InternetService</code></td><td>Internet</td><td><code>Fiber optic</code>, <code>DSL</code>, <code>No</code></td></tr>
+              <tr><td><code>OnlineSecurity</code>, <code>OnlineBackup</code>, <code>DeviceProtection</code>, <code>TechSupport</code>, <code>StreamingTV</code>, <code>StreamingMovies</code></td><td>Dịch vụ cộng thêm của Internet</td><td><code>Yes</code>, <code>No</code>; <code>No internet service</code> khi không dùng Internet</td></tr>
+              <tr><td><code>PhoneService</code></td><td>Điện thoại cố định</td><td><code>Yes</code>, <code>No</code></td></tr>
+              <tr><td><code>MultipleLines</code></td><td>Nhiều đường dây</td><td><code>Yes</code>, <code>No</code>; <code>No phone service</code> khi không dùng điện thoại</td></tr>
+              <tr><td><code>gender</code></td><td>Giới tính</td><td><code>Male</code>, <code>Female</code></td></tr>
+              <tr><td><code>SeniorCitizen</code></td><td>Từ 65 tuổi trở lên</td><td><code>1</code>, <code>0</code></td></tr>
+              <tr><td><code>Partner</code>, <code>Dependents</code></td><td>Có vợ/chồng, có người phụ thuộc</td><td><code>Yes</code>, <code>No</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container position-fixed bottom-0 start-50 translate-middle-x p-3">
+  <div class="toast text-bg-dark border-0" id="toast" role="status" aria-live="polite">
+    <div class="d-flex align-items-center">
+      <div class="toast-body" id="toast-msg"></div>
+      <button type="button" class="btn btn-sm btn-light me-2" id="toast-undo" hidden>Hoàn tác</button>
+    </div>
+  </div>
+</div>
+<div class="tip" id="tip" hidden></div>
+<script src="/static/vendor/tabler/tabler.min.js"></script>
+<script src="/static/xlsx.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
